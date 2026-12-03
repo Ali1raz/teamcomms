@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/general/empty-state";
 import { MemberRoleBadge } from "@/components/general/member-role-badge";
 import { OrganizationAvatar } from "@/components/general/organization-avatar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,20 +36,19 @@ export function OrganizationSwitcherCard() {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
 
   const {
-    data: { organizations, currentOrganization },
+    data: { organizations, currentOrganization, activeOrganizationError },
     isFetching,
   } = useSuspenseQuery(orpc.organization.list.queryOptions());
 
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const activeOrganization =
-    organizations.find((w) => w.id === currentOrganization?.id) ??
-    currentOrganization;
-
+  // The server only returns a current organization the user still belongs to.
+  const activeOrganization = currentOrganization ?? null;
   const activeId = activeOrganization?.id;
-  const activeRole =
-    organizations.find((w) => w.id === activeId)?.role ?? "member";
+  const activeRole = activeId
+    ? (organizations.find((w) => w.id === activeId)?.role ?? "member")
+    : null;
 
   useEffect(() => {
     setSelectedId(activeId);
@@ -81,6 +81,19 @@ export function OrganizationSwitcherCard() {
     if (isFetching) {
       return <Skeleton className="w-full max-w-lg h-64 mx-auto" />;
     }
+    if (activeOrganizationError) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <EmptyState
+            className="py-24"
+            icon={Ban}
+            iconClassName="size-8 sm:size-14"
+            title={activeOrganizationError}
+            description="Create a new organization or ask an admin to invite you to one."
+          />
+        </div>
+      );
+    }
     return (
       <div className="flex h-full items-center justify-center">
         <EmptyState
@@ -95,28 +108,42 @@ export function OrganizationSwitcherCard() {
   }
 
   const selectedOrg = organizations.find((o) => o.id === selectedId);
-  const isSame = selectedId === activeId;
+  const isSame = Boolean(activeId) && selectedId === activeId;
   const isSwitching = isPending && !isSame;
 
   return (
     <div className="flex w-full mx-auto mt-10 flex-col gap-4 sm:items-center">
       <Card className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <CardHeader className="flex flex-col gap-3">
-          <OrganizationAvatar
-            organization={activeOrganization!}
-            className="size-16 rounded-md"
-          />
-          <div className="flex flex-col gap-2">
-            <CardTitle className="text-xl">
-              {activeOrganization?.name}
-            </CardTitle>
-            <CardDescription>
-              {activeOrganization?.description ?? "No description provided."}
-            </CardDescription>
-          </div>
-          <div className="flex gap-2">
-            <MemberRoleBadge role={activeRole} />
-          </div>
+          {activeOrganization && activeRole ? (
+            <>
+              <OrganizationAvatar
+                organization={activeOrganization}
+                className="size-16 rounded-md"
+              />
+              <div className="flex flex-col gap-2">
+                <CardTitle className="text-xl">
+                  {activeOrganization.name}
+                </CardTitle>
+                <CardDescription>
+                  {activeOrganization.description ?? "No description provided."}
+                </CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <MemberRoleBadge role={activeRole} />
+              </div>
+            </>
+          ) : (
+            <Alert variant="destructive">
+              <Ban />
+              <AlertTitle>
+                {activeOrganizationError ?? "No active organization"}
+              </AlertTitle>
+              <AlertDescription>
+                Select an organization you belong to from the list below.
+              </AlertDescription>
+            </Alert>
+          )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4 w-full">
           <Select value={selectedId} onValueChange={setSelectedId}>
