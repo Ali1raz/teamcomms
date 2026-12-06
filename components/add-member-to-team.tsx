@@ -207,7 +207,6 @@ export function AddMemberToTeam({
             </Button>
           </DialogClose>
 
-          {/* Destructive confirm button */}
           <Button
             onClick={handleAdd}
             disabled={selected.size === 0 || addMemberMutation.isPending}

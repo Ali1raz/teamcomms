@@ -8,16 +8,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
 const cache = new Map<string, string>();
 
-/**
- * see https://fumadocs.dev/docs/integrations/llms#page-actions to customize.
- */
 export function MarkdownCopyButton({
   markdownUrl: _markdownUrl,
   ...props
 }: ComponentProps<"button"> & {
-  /**
-   * A URL to fetch the raw Markdown/MDX content of page
-   */
   markdownUrl: string;
 }) {
   const markdownUrl = withBasePath(_markdownUrl);
@@ -67,16 +61,10 @@ export function MarkdownCopyButton({
   );
 }
 
-/**
- * see https://fumadocs.dev/docs/integrations/llms#page-actions to customize.
- */
 export function ViewOptionsPopover({
   githubUrl,
   ...props
 }: ComponentProps<typeof PopoverTrigger> & {
-  /**
-   * Source file URL on GitHub
-   */
   githubUrl?: string;
 }) {
   const items = useMemo(() => {

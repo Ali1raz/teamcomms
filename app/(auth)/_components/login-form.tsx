@@ -37,7 +37,6 @@ export function LoginForm({
     startGithubTransition(async () => {
       await authClient.signIn.social({
         provider: "github",
-        // Send the user back to the page they originally tried to access.
         callbackURL: callbackUrl,
         fetchOptions: {
           onSuccess: () => {
@@ -55,7 +54,6 @@ export function LoginForm({
     startGoogleTransition(async () => {
       await authClient.signIn.social({
         provider: "google",
-        // Send the user back to the page they originally tried to access.
         callbackURL: callbackUrl,
         fetchOptions: {
           onSuccess: () => {

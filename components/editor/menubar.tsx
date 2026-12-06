@@ -37,7 +37,6 @@ export function Menubar({ editor }: iAppProps) {
         isItalic: editor.isActive("italic"),
         isStrike: editor.isActive("strike"),
         CodeBlockLowlight: editor.isActive("codeBlock"),
-        // Track blockquote active state for the toggle button
         isBlockquote: editor.isActive("blockquote"),
         isDetails: editor.isActive("details"),
         bulletList: editor.isActive("bulletList"),

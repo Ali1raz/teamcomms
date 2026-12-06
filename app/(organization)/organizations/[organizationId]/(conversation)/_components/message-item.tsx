@@ -92,7 +92,6 @@ export function MessageItem({
   const { setOpen, isMobile, setOpenMobile, open } =
     useSidebarWithSide("right");
 
-  /** Opens the right sidebar and loads this message's thread. */
   function openThread() {
     setThreadId(message.id);
     if (isMobile) {

@@ -58,7 +58,6 @@ export function AIChatPanel({
   className?: string;
   children: ReactNode;
 }) {
-  // mount the chat once opened
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
 

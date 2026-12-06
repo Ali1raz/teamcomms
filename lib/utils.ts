@@ -77,7 +77,6 @@ export function isOrganizationColor(
 }
 
 export function createSlug(input: string) {
-  // Derive a safe organization slug from user input and strip edge dashes.
   return input
     .trim()
     .toLowerCase()
@@ -111,10 +110,10 @@ export function formatRelativeTime(date: string | number | Date): string {
   const sameYear = now.getFullYear() === d.getFullYear();
 
   if (sameYear) {
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); // "May 26"
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
 
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" }); // "May 2012"
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 export function formatLocalDateTime(createdAt: string | number | Date) {

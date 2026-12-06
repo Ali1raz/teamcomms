@@ -48,7 +48,6 @@ function nextWithCurrentPath(request: NextRequest) {
 async function authMiddleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip auth check for non-protected routes
   const isProtected = protectedRoutes.some((route) =>
     pathname.startsWith(route)
   );
@@ -61,7 +60,6 @@ async function authMiddleware(request: NextRequest) {
 
   if (!sessionCookie) {
     const loginUrl = new URL("/login", request.url);
-    // Preserve the full path WITH search params
     const fullPath = request.nextUrl.pathname + request.nextUrl.search;
     loginUrl.searchParams.set("from", fullPath);
 
@@ -133,7 +131,6 @@ const existingMiddleware = async (request: NextRequest) => {
   return markdownRewrite(request) ?? authMiddleware(request);
 };
 
-// Pass any existing middleware with the optional existingMiddleware prop
 const defaultProxy = createMiddleware(defaultAj, existingMiddleware);
 const aiProxy = createMiddleware(aiAj, existingMiddleware);
 

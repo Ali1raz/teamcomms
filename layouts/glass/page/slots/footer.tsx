@@ -12,9 +12,6 @@ import { cn } from "../../../../lib/utils";
 type Item = Pick<PageTree.Item, "name" | "description" | "url">;
 
 export interface FooterProps extends ComponentProps<"div"> {
-  /**
-   * Items including information for the next and previous page
-   */
   items?: {
     previous?: Item;
     next?: Item;

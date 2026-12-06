@@ -16,7 +16,6 @@ const ConnectionStateSchema = z
 
 type ConnectionState = z.infer<typeof ConnectionStateSchema>;
 
-// Define your Server
 export class ChatServer extends Server {
   static options = {
     hibernate: true,
@@ -130,7 +129,6 @@ export class ChatServer extends Server {
 }
 
 export default {
-  // Set up your fetch handler to use configured Servers
   async fetch(request: Request, env: Env): Promise<Response> {
     return (
       (await routePartykitRequest(request, env, {

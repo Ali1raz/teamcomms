@@ -16,7 +16,7 @@ async function handleRequest(request: NextRequest) {
     prefix: "/rpc",
     context: {
       request,
-    }, // Provide initial context if needed
+    },
   });
 
   return response ?? new Response("Not found", { status: 404 });

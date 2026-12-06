@@ -58,7 +58,7 @@ export function ComposeButton({ content, onAccept }: ComposeButtonProps) {
     },
   });
 
-  const lastAssistant = messages.findLast((m) => m.role === "assistant"); // reponse from AI
+  const lastAssistant = messages.findLast((m) => m.role === "assistant");
   const composedText =
     lastAssistant?.parts
       .filter((p) => p.type === "text")

@@ -2,13 +2,9 @@
 // (verifies them). Uses Web Crypto so it runs in both Node and Workers.
 
 export type RealtimeTokenPayload = {
-  /** Authenticated user id. */
   sub: string;
-  /** Room the token is valid for. */
   room: string;
-  /** Organization the user belongs to when the token was minted. */
   org: string;
-  /** Expiry as a Unix timestamp in milliseconds. */
   exp: number;
 };
 

@@ -97,7 +97,6 @@ export function EditMessageForm({
         const prevData =
           queryClient.getQueryData<InfiniteMessages>(messageListKey);
 
-        // Immediately apply the new content in the cache — this is the optimistic update.
         queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
           if (!old) return old;
           return {
@@ -156,7 +155,6 @@ export function EditMessageForm({
       },
 
       onError: (error, _variables, context) => {
-        // Roll back the optimistic update to the snapshot taken in onMutate.
         if (context?.prevData) {
           queryClient.setQueryData(messageListKey, context.prevData);
         }

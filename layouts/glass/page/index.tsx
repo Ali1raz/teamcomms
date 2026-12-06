@@ -98,9 +98,6 @@ export function EditOnGitHub(props: ComponentProps<"a">) {
   );
 }
 
-/**
- * Add typography styles
- */
 export function DocsBody({
   children,
   className,
@@ -118,7 +115,6 @@ export function DocsDescription({
   className,
   ...props
 }: ComponentProps<"p">) {
-  // Don't render if no description provided
   if (children === undefined) return null;
 
   return (
@@ -150,7 +146,6 @@ export function PageLastUpdate({
   const [date, setDate] = useState("");
 
   useEffect(() => {
-    // to the timezone of client
     setDate(value.toLocaleDateString());
   }, [value]);
 

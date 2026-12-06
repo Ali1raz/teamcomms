@@ -123,7 +123,10 @@ This project uses Inngest for durable background tasks and scheduled functions.
 
 ## Comments & naming
 
-- Comment the "why", never the "what".
+- Comment only a non-obvious "why" the code cannot show: a decision, constraint, race, or workaround.
+- Never restate the code (tautology), keep references to removed code (stale), or use a comment to excuse a hack. A protected hack becomes a file in `issues/`.
+- Cross-cutting decisions go in `docs/adr/`.
+- `pnpm check:comments` ratchets comments; adding one requires a deliberate `pnpm comments:update`.
 - Names must say what a thing is. No `data`, `temp`, `handleStuff`, `utils2`.
 - Match the naming and file conventions already in the repo.
 

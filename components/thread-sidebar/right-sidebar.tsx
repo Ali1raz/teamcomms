@@ -43,7 +43,6 @@ import { useThread } from "./thread-context";
 import { ThreadItem } from "./thread-item";
 import { ThreadsForm } from "./threads-form";
 
-// Empty state shown when no thread is selected or the thread has no replies yet.
 function EmptyState() {
   return (
     <p className="text-sm text-muted-foreground p-4 text-center">
@@ -203,7 +202,6 @@ export function RightSidebar({
               <div className="flex items-start gap-2 p-3">
                 <UserImage
                   image={data.parent.user.image}
-                  // className="size-8 rounded-full object-cover object-center"
                   isOnline={
                     !!data.parent.user.id &&
                     onlineUserIds.has(data.parent.user.id)

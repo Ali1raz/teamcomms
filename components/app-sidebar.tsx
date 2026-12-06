@@ -147,7 +147,6 @@ export function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        {/* Channels */}
         <SidebarGroup>
           <SidebarMenu>
             <Collapsible asChild defaultOpen className="group/collapsible">
@@ -273,7 +272,6 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarGroup>
 
-        {/* Teams */}
         <SidebarGroup>
           <SidebarMenu>
             <Collapsible asChild defaultOpen className="group/collapsible">
