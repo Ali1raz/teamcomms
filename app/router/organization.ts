@@ -75,21 +75,31 @@ export const listOrganizations = base
         })
         .nullable()
         .optional(),
+      activeOrganizationError: z.string().nullable(),
     })
   )
   .handler(async ({ context }) => {
+    const activeOrganizationId = context.session?.activeOrganizationId ?? null;
+
     const [data, currentOrganization, memberRoles] = await Promise.all([
       auth.api.listOrganizations({ headers: await headers() }),
-      prisma.organization.findFirst({
-        where: { id: context.session?.activeOrganizationId || undefined },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          description: true,
-          logo: true,
-        },
-      }),
+      activeOrganizationId
+        ? prisma.organization.findFirst({
+            // The session's active id is only usable if the user is still a
+            // member; otherwise the switcher must not treat it as active.
+            where: {
+              id: activeOrganizationId,
+              members: { some: { userId: context.user.id } },
+            },
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              description: true,
+              logo: true,
+            },
+          })
+        : Promise.resolve(null),
       prisma.member.findMany({
         where: { userId: context.user.id },
         select: { organizationId: true, role: true },
@@ -108,6 +118,10 @@ export const listOrganizations = base
         role: roleMap.get(org.id) ?? "member",
       })),
       currentOrganization: currentOrganization,
+      activeOrganizationError:
+        activeOrganizationId && !currentOrganization
+          ? "You are not a member of this organization."
+          : null,
     };
   });
 
