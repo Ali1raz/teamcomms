@@ -213,8 +213,10 @@ model Message {
   mentions  Mention[]
   savedBy   SavedMessage[]
 
-  @@index([teamId])
-  @@index([channelId])
+  @@index([teamId, createdAt, id])
+  @@index([channelId, createdAt, id])
+
+  @@index([threadId, createdAt, id])
   @@index([userId])
   @@map("message")
 }

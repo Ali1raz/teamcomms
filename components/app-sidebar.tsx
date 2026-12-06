@@ -71,19 +71,20 @@ export function AppSidebar({
     orpc.team.list.queryOptions({ input: { organizationId } })
   );
   const {
-    data: { members },
+    data: { members, total },
   } = useSuspenseQuery(
     orpc.organization.members.list.queryOptions({
-      input: { organizationId },
+      input: {
+        organizationId,
+        page: 1,
+        perPage: SIDEBAR_MEMBER_PREVIEW_COUNT + 1,
+      },
     })
   );
 
   const { data: user } = useQuery(orpc.user.get.queryOptions());
 
-  const { onlineusers } = usePresence({
-    room: organizationId,
-    user: user ? { id: user.id } : null,
-  });
+  const { onlineusers } = usePresence({ room: organizationId });
 
   const onlineUserIds = useMemo(
     () => new Set(onlineusers.map((u) => u.id)),
@@ -419,22 +420,21 @@ export function AppSidebar({
                           </div>
                         </SidebarMenuSubItem>
                       ))}
-                    {members &&
-                      members.length > SIDEBAR_MEMBER_PREVIEW_COUNT && (
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            className="text-muted-foreground"
+                    {total > SIDEBAR_MEMBER_PREVIEW_COUNT && (
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton
+                          asChild
+                          className="text-muted-foreground"
+                        >
+                          <Link
+                            href={`/organizations/${organizationId}?tab=members`}
                           >
-                            <Link
-                              href={`/organizations/${organizationId}?tab=members`}
-                            >
-                              <span>Show more</span>
-                              <ArrowRight className="ml-auto" />
-                            </Link>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      )}
+                            <span>Show more</span>
+                            <ArrowRight className="ml-auto" />
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    )}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>

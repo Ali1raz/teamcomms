@@ -408,7 +408,7 @@ export const updateOrganizationMemberRole = base
     }
   });
 
-function toMemberOrderBy(
+export function toMemberOrderBy(
   sortBy: MemberSortField,
   sortOrder: SortOrder
 ): Prisma.MemberOrderByWithRelationInput {

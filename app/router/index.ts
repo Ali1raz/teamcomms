@@ -30,6 +30,7 @@ import {
   updateOrganization,
   updateOrganizationMemberRole,
 } from "./organization";
+import { createRealtimeToken } from "./realtime";
 import {
   addMembersToTeam,
   createTeam,
@@ -46,6 +47,9 @@ export const router = {
   user: {
     get: getCurrentUser,
     mention: listMentionUsers,
+  },
+  realtime: {
+    token: createRealtimeToken,
   },
   organization: {
     list: listOrganizations,

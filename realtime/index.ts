@@ -2,11 +2,11 @@ import { type Connection, routePartykitRequest, Server } from "partyserver";
 import { z } from "zod";
 import {
   RealtimeConversationEventSchema,
-  RealtimePresenceSchema,
   type RealtimePresenceSchemaType,
   RealtimeReplyEventSchema,
   RealtimeUserSchema,
 } from "./schema";
+import { verifyRealtimeToken } from "./token";
 
 const ConnectionStateSchema = z
   .object({
@@ -22,68 +22,83 @@ export class ChatServer extends Server {
     hibernate: true,
   };
 
-  onConnect(connection: Connection) {
-    console.log("Connected", connection.id, "to server", this.name);
-    // send initial presence update to the new connection
-    connection.send(JSON.stringify(this.getPresenceMEssage()));
-  }
+  async onConnect(connection: Connection, ctx: { request: Request }) {
+    // The outer fetch handler already rejects invalid tokens; verify again so a
+    // direct DO call cannot skip the check.
+    const token = new URL(ctx.request.url).searchParams.get("token");
+    const payload = token
+      ? await verifyRealtimeToken(token, this.env.INTERNAL_SECRET)
+      : null;
 
-  onClose(connection: Connection) {
-    console.log("Disconnected", connection.id);
+    if (!payload || payload.room !== this.name) {
+      connection.close(4001, "Unauthorized");
+      return;
+    }
+
+    // Presence is derived from the authenticated token, never from a client
+    // supplied user object.
+    this.setConnectionState(connection, { user: { id: payload.sub } });
+    // Broadcast includes the new connection, so it receives the full list.
     this.updateUsers();
   }
 
-  onError(connection: Connection) {
-    console.log("Connection error", connection.id);
+  onClose() {
     this.updateUsers();
   }
 
-  onMessage(connection: Connection, message: string) {
+  onError() {
+    this.updateUsers();
+  }
+
+  async onMessage(connection: Connection, message: string) {
+    const state = this.getConnectionState(connection);
+    if (!state?.user) {
+      connection.close(4001, "Unauthorized");
+      return;
+    }
+
     try {
       const parsed = JSON.parse(message);
-      const presence = RealtimePresenceSchema.safeParse(parsed);
-      if (presence.success) {
-        if (presence.data.type === "add-user") {
-          this.setCOnnectionState(connection, { user: presence.data.payload });
-          // broadcast presence update to all connections
-          this.updateUsers();
-          return;
-        }
-
-        if (presence.data.type === "remove-user") {
-          // remove user -> broadcast presence update
-          this.setCOnnectionState(connection, null);
-          this.updateUsers();
-          return;
-        }
-      }
 
       const event = RealtimeConversationEventSchema.safeParse(parsed);
       if (event.success) {
-        const payload = JSON.stringify(event.data);
+        // Only the author may announce their own message. This blocks a member
+        // from impersonating another user inside the room.
+        if (
+          (event.data.type === "message:created" ||
+            event.data.type === "message:updated") &&
+          event.data.payload.message.user.id !== state.user.id
+        ) {
+          return;
+        }
 
-        this.broadcast(payload, [connection.id]);
+        this.broadcast(JSON.stringify(event.data), [connection.id]);
         return;
       }
 
       const replyEvent = RealtimeReplyEventSchema.safeParse(parsed);
       if (replyEvent.success) {
-        const payload = JSON.stringify(replyEvent.data);
+        if (
+          (replyEvent.data.type === "reply:created" ||
+            replyEvent.data.type === "reply:updated") &&
+          replyEvent.data.payload.reply.user.id !== state.user.id
+        ) {
+          return;
+        }
 
-        this.broadcast(payload, [connection.id]);
-        return;
+        this.broadcast(JSON.stringify(replyEvent.data), [connection.id]);
       }
     } catch (error) {
-      console.log("Somthing bad happend!", error);
+      console.error("Realtime message failed", error);
     }
   }
 
   updateUsers() {
-    const presenceMessage = JSON.stringify(this.getPresenceMEssage());
+    const presenceMessage = JSON.stringify(this.getPresenceMessage());
     this.broadcast(presenceMessage);
   }
 
-  getPresenceMEssage() {
+  getPresenceMessage() {
     return {
       type: "presence",
       payload: { users: this.getUsers() },
@@ -109,7 +124,7 @@ export class ChatServer extends Server {
     return null;
   }
 
-  private setCOnnectionState(connection: Connection, state: ConnectionState) {
+  private setConnectionState(connection: Connection, state: ConnectionState) {
     connection.setState(state);
   }
 }
@@ -118,8 +133,22 @@ export default {
   // Set up your fetch handler to use configured Servers
   async fetch(request: Request, env: Env): Promise<Response> {
     return (
-      (await routePartykitRequest(request, env)) ||
-      new Response("Not Found", { status: 404 })
+      (await routePartykitRequest(request, env, {
+        // Reject unauthenticated sockets before the upgrade so they never get a
+        // usable connection.
+        onBeforeConnect: async (req, lobby) => {
+          const token = new URL(req.url).searchParams.get("token");
+          const payload = token
+            ? await verifyRealtimeToken(token, env.INTERNAL_SECRET)
+            : null;
+
+          if (!payload || payload.room !== lobby.name) {
+            return new Response("Unauthorized", { status: 401 });
+          }
+
+          return req;
+        },
+      })) || new Response("Not Found", { status: 404 })
     );
   },
 } satisfies ExportedHandler<Env>;

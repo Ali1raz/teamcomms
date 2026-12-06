@@ -19,7 +19,7 @@ import {
   conversationKey,
   conversationRoomId,
 } from "@/lib/conversation";
-import { type client, orpc } from "@/lib/orpc";
+import { client, orpc } from "@/lib/orpc";
 import type { InfiniteMessages } from "@/lib/types";
 import { groupReactions } from "@/lib/utils";
 import {
@@ -61,6 +61,15 @@ export const ConversationRealtimeProvider = ({
     host: process.env.NEXT_PUBLIC_PARTYKIT_HOST || "http://localhost:8787",
     room,
     party: "chat",
+    // Mint a fresh token on every connection attempt. The worker checks the
+    // signature and that the token's room matches the socket's room.
+    query: async () => {
+      const { token } = await client.realtime.token({
+        kind: scope.kind,
+        id: room,
+      });
+      return { token };
+    },
     onOpen() {
       if (!hasOpenedRef.current) {
         hasOpenedRef.current = true;
@@ -100,6 +109,13 @@ export const ConversationRealtimeProvider = ({
                   pages: [{ messages: [mapped], nextCursor: null }],
                 } as InfiniteMessages;
 
+              // A reconnect invalidation can race an event; never insert the
+              // same message twice.
+              const exists = oldMessages.pages.some((page) =>
+                page.messages.some((message) => message.id === mapped.id)
+              );
+              if (exists) return oldMessages;
+
               const first = oldMessages.pages[0];
               const updatedFirst = {
                 ...first,
@@ -123,57 +139,66 @@ export const ConversationRealtimeProvider = ({
             createdAt: updated.createdAt,
           };
 
-          queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
-            if (!old) return old;
-            const pages = old.pages.map((page) => ({
-              ...page,
-              messages: page.messages.map((message) =>
-                message.id === updated.id ? { ...message, ...patch } : message
-              ),
-            }));
-            return { ...old, pages };
-          });
+          queryClient.setQueriesData<InfiniteMessages>(
+            { queryKey: messageListKey },
+            (old) => {
+              if (!old) return old;
+              const pages = old.pages.map((page) => ({
+                ...page,
+                messages: page.messages.map((message) =>
+                  message.id === updated.id ? { ...message, ...patch } : message
+                ),
+              }));
+              return { ...old, pages };
+            }
+          );
           return;
         }
 
         if (eventData.type === "message:reply:increment") {
           const { messageId, delta } = eventData.payload;
 
-          queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
-            if (!old) return old;
-            const pages = old.pages.map((page) => ({
-              ...page,
-              messages: page.messages.map((message) =>
-                message.id === messageId
-                  ? {
-                      ...message,
-                      repliesCount: Math.max(
-                        0,
-                        Number(message.repliesCount ?? 0) + Number(delta)
-                      ),
-                    }
-                  : message
-              ),
-            }));
+          queryClient.setQueriesData<InfiniteMessages>(
+            { queryKey: messageListKey },
+            (old) => {
+              if (!old) return old;
+              const pages = old.pages.map((page) => ({
+                ...page,
+                messages: page.messages.map((message) =>
+                  message.id === messageId
+                    ? {
+                        ...message,
+                        repliesCount: Math.max(
+                          0,
+                          Number(message.repliesCount ?? 0) + Number(delta)
+                        ),
+                      }
+                    : message
+                ),
+              }));
 
-            return { ...old, pages };
-          });
+              return { ...old, pages };
+            }
+          );
           return;
         }
 
         if (eventData.type === "message:deleted") {
           const { messageId } = eventData.payload;
 
-          queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
-            if (!old) return old;
-            return {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                messages: page.messages.filter((msg) => msg.id !== messageId),
-              })),
-            };
-          });
+          queryClient.setQueriesData<InfiniteMessages>(
+            { queryKey: messageListKey },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                pages: old.pages.map((page) => ({
+                  ...page,
+                  messages: page.messages.filter((msg) => msg.id !== messageId),
+                })),
+              };
+            }
+          );
           return;
         }
 
@@ -184,10 +209,12 @@ export const ConversationRealtimeProvider = ({
           // writing, otherwise the actor's reactedByMe leaks into our cache.
           const grouped = groupReactions(reactions, currentUserId);
 
-          // Replace only the reactions for the matching message in the list
-          // cache; every other field stays untouched.
-          queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) =>
-            replaceReactionsInMessageList(old, messageId, grouped)
+          // Replace only the reactions for the matching message in every cached
+          // list (including the filtered message view); every other field stays
+          // untouched.
+          queryClient.setQueriesData<InfiniteMessages>(
+            { queryKey: messageListKey },
+            (old) => replaceReactionsInMessageList(old, messageId, grouped)
           );
 
           // The same message also lives in the open thread's query
