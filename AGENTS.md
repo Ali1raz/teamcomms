@@ -102,6 +102,14 @@ dont run pnpm build or type check until mentioned,
 - No `console.log` left in committed code.
 - No placeholder code, mock data, or `TODO` stubs presented as finished work.
 
+### Commit Policy
+
+- dont create commit until mentioned explicitly
+- dont stage all files if asked for commit, first ask from user if not mentioned which files to stage first
+- if not mentioned already, stage only files that are changed in current chat session
+- dont commit on main branch
+- always create new branch for commits
+
 ## Inngest
 
 This project uses Inngest for durable background tasks and scheduled functions.
