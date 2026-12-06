@@ -1,5 +1,6 @@
 import z from "zod";
 import type { Message, Prisma } from "@/generated/prisma/client";
+import { THREAD_REPLY_LIMIT } from "@/lib/app/constants";
 import { sensitiveInfoAj } from "@/lib/arcjet-helpers";
 import type { ConversationScopeType } from "@/lib/conversation";
 import { inngest } from "@/lib/inngest/client";
@@ -705,6 +706,7 @@ export const listThreads = base
         },
         replies: {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: THREAD_REPLY_LIMIT,
           select: {
             id: true,
             content: true,
