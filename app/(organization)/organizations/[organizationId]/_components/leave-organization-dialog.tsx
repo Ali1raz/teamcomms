@@ -86,7 +86,6 @@ export function LeaveOrganizationDialog({
             </Button>
           </DialogClose>
 
-          {/* Destructive confirm button */}
           <Button
             variant="destructive"
             onClick={handleConfirm}

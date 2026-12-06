@@ -519,7 +519,6 @@ export const deleteMessage = base
     })
   )
   .handler(async ({ context, input, errors }) => {
-    // Verify the message exists and belongs to the current organization
     const message = await prisma.message.findFirst({
       where: {
         id: input.messageId,
@@ -536,7 +535,6 @@ export const deleteMessage = base
       throw errors.NOT_FOUND();
     }
 
-    // Only the message author may delete their own message
     if (message.userId !== context.user.id) {
       throw errors.FORBIDDEN({
         message: "You do not have permission to delete this message.",
@@ -571,7 +569,6 @@ export const toggleReaction = base
     })
   )
   .handler(async ({ context, input, errors }) => {
-    // Verify the message exists and belongs to the current organization
     const message = await prisma.message.findFirst({
       where: {
         id: input.messageId,

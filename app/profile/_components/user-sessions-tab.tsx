@@ -118,7 +118,6 @@ export function UserSessionsCard({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h2 className="text-2xl font-semibold">Active Sessions</h2>
         <p className=" text-muted-foreground">
@@ -127,7 +126,6 @@ export function UserSessionsCard({
         </p>
       </div>
 
-      {/* Session list */}
       <div className="space-y-3">
         {sessions.map((session) => {
           const isCurrent = currentToken === session.token;
@@ -177,7 +175,6 @@ export function UserSessionsCard({
               </CardHeader>
               <CardContent>
                 <div className="flex items-start gap-3">
-                  {/* Meta info */}
                   <div className="flex flex-col gap-x-4 gap-y-1 overflow-hidden text-ellipsis">
                     {session.ipAddress && (
                       <span className="flex items-center gap-2 text-muted-foreground">
@@ -201,7 +198,6 @@ export function UserSessionsCard({
         })}
       </div>
 
-      {/* Danger zone */}
       <Card className="border-destructive/30 bg-destructive/5">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-4">
@@ -262,8 +258,6 @@ export function UserSessionsCard({
   );
 }
 
-// ─── Device Detection ──────────────────────────────────────────────────────────
-
 type DeviceInfo = {
   browserName: string;
   browserIcon: React.ReactNode;
@@ -285,7 +279,6 @@ function getDeviceInfo(userAgent: string | null): DeviceInfo {
 
   const ua = userAgent.toLowerCase();
 
-  // Browser detection
   const browserName = ua.includes("edg/")
     ? "Edge"
     : ua.includes("chrome/")
@@ -308,7 +301,6 @@ function getDeviceInfo(userAgent: string | null): DeviceInfo {
       <Globe className="size-4" />
     );
 
-  // OS detection
   const isMobile =
     ua.includes("android") ||
     ua.includes("iphone") ||

@@ -68,7 +68,6 @@ const Hero = ({ user }: { user?: User }) => {
           height={800}
           className="h-75 w-full object-cover object-top-left md:h-auto md:max-w-7xl md:mx-auto rounded-x md:object-contain dark:flex hidden"
           priority
-          // sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
         />
         <Image
           src={DashboardImageLight}
@@ -77,7 +76,6 @@ const Hero = ({ user }: { user?: User }) => {
           height={800}
           className="h-75 w-full object-cover object-top-left md:h-auto md:max-w-7xl md:mx-auto rounded-x md:object-contain flex dark:hidden"
           priority
-          // sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
         />
         <div className="max-md:hidden absolute bottom-0 left-0 h-12 lg:h-24 w-full bg-linear-to-b from-transparent to-background" />
       </div>

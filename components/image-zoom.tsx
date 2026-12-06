@@ -6,14 +6,8 @@ import Zoom, { type UncontrolledProps } from "react-medium-image-zoom";
 import "../app/styles/image-zoom.css";
 
 export type ImageZoomProps = ImageProps & {
-  /**
-   * Image props when zoom in
-   */
   zoomInProps?: ComponentProps<"img">;
 
-  /**
-   * Props for `react-medium-image-zoom`
-   */
   rmiz?: UncontrolledProps;
 };
 
@@ -21,7 +15,6 @@ function getImageSrc(src: ImageProps["src"]): string {
   if (typeof src === "string") return src;
 
   if (typeof src === "object") {
-    // Next.js
     if ("default" in src)
       return (src as { default: { src: string } }).default.src;
     return src.src;

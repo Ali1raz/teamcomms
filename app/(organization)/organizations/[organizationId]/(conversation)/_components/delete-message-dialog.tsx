@@ -50,7 +50,6 @@ export function DeleteMessageDialog({
         const prevData =
           queryClient.getQueryData<InfiniteMessages>(messageListKey);
 
-        // Optimistically remove the message from the cache immediately.
         queryClient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
           if (!old) return old;
           return {
@@ -77,7 +76,6 @@ export function DeleteMessageDialog({
       },
 
       onError: (error, _variables, context) => {
-        // Roll back the optimistic removal on failure.
         if (context?.prevData) {
           queryClient.setQueryData(messageListKey, context.prevData);
         }
@@ -116,7 +114,6 @@ export function DeleteMessageDialog({
         </DialogHeader>
 
         <DialogFooter className="gap-2">
-          {/* Cancel — dismiss without doing anything */}
           <DialogClose asChild>
             <Button
               variant="outline"
@@ -126,7 +123,6 @@ export function DeleteMessageDialog({
             </Button>
           </DialogClose>
 
-          {/* Destructive confirm button */}
           <Button
             variant="destructive"
             onClick={handleConfirm}

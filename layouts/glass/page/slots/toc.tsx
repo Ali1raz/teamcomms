@@ -32,14 +32,8 @@ export function TOCProvider(props: TOCProviderProps) {
 
 export interface TOCProps {
   container?: ComponentProps<"div">;
-  /**
-   * Custom content in TOC container, before the main TOC
-   */
   header?: ReactNode;
 
-  /**
-   * Custom content in TOC container, after the main TOC
-   */
   footer?: ReactNode;
 }
 

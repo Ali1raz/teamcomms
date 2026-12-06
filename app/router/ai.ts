@@ -67,7 +67,7 @@ export const generateThreadSummary = base
         },
         replies: {
           orderBy: {
-            createdAt: "desc", // newest replies first
+            createdAt: "desc",
           },
           select: {
             id: true,
@@ -166,7 +166,6 @@ export const generateCompose = base
   .handler(async ({ input, context, errors }) => {
     const markdown = await jsonToMarkdown(input.content);
 
-    // Check user-provided content for sensitive info before sending to AI
     const sensitiveDecision = await sensitiveInfoAj().protect(context.request, {
       userId: context.user.id,
       sensitiveInfoValue: markdown,

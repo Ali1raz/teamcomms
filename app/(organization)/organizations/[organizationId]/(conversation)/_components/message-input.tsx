@@ -105,7 +105,6 @@ export function MessageInput({ scope }: MessageInputProps) {
         return { prevData, tempId };
       },
       onSuccess: (createdMessage, _variables, context) => {
-        // Swap the fake optimistic ID for the real server-assigned ID
         if (context?.tempId) {
           queryclient.setQueryData<InfiniteMessages>(messageListKey, (old) => {
             if (!old) return old;
@@ -117,7 +116,6 @@ export function MessageInput({ scope }: MessageInputProps) {
                   msg.id === context.tempId
                     ? {
                         ...msg,
-                        // Replace the fake id and server-assigned timestamp
                         id: createdMessage.id,
                         createdAt: createdMessage.createdAt,
                       }
@@ -134,9 +132,7 @@ export function MessageInput({ scope }: MessageInputProps) {
           createLocalStorage(
             `draft:message:${organizationId}:${scope.kind}:${scope.kind === "team" ? scope.teamId : scope.channelId}`
           ).remove();
-        } catch {
-          // ignore storage errors
-        }
+        } catch {}
 
         // Invalidate using the same key the infinite query is stored under.
         queryclient.invalidateQueries({
@@ -148,7 +144,6 @@ export function MessageInput({ scope }: MessageInputProps) {
           payload: {
             message: {
               ...createdMessage,
-              // mentionedUserIds: createdMessage.mentionedUserIds,
               user: {
                 id: currentUser.id,
                 name: currentUser.name,

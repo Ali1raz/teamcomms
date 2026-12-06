@@ -46,11 +46,8 @@ export function useDraft(
       if (!v || !v.trim() || !hasDraftContent(v)) return;
       try {
         createLocalStorage(k).set(v);
-      } catch {
-        // ignore storage errors
-      }
+      } catch {}
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -74,9 +71,7 @@ export function useDraft(
           onChangeRef.current(stored);
           return;
         }
-      } catch {
-        // ignore storage errors
-      }
+      } catch {}
     }
 
     const storage = createLocalStorage(draftKey);
@@ -84,9 +79,7 @@ export function useDraft(
     if (!value || !value.trim()) {
       try {
         storage.remove();
-      } catch {
-        // ignore storage errors
-      }
+      } catch {}
       return;
     }
 
@@ -95,11 +88,8 @@ export function useDraft(
         if (hasDraftContent(value)) {
           storage.set(value);
         }
-      } catch {
-        // ignore storage errors
-      }
+      } catch {}
     }, 300);
     return () => window.clearTimeout(timeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey, value]);
 }

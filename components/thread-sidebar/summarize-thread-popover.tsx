@@ -46,7 +46,7 @@ export function SummarizeThreadPopover({ threadId }: { threadId: string }) {
     },
   });
 
-  const lastAssistant = messages.findLast((m) => m.role === "assistant"); // reponse from AI
+  const lastAssistant = messages.findLast((m) => m.role === "assistant");
   const summary =
     lastAssistant?.parts
       .filter((p) => p.type === "text")

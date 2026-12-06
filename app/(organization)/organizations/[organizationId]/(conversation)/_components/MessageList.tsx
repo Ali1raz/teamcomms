@@ -84,7 +84,7 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
     refetch,
   } = useInfiniteQuery({
     ...infiniteOptions,
-    staleTime: 30_000, // 30 seconds
+    staleTime: 30_000,
     refetchOnWindowFocus: false,
   });
 

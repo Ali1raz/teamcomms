@@ -20,8 +20,8 @@ export const requireAuthMiddleware = base
     }
     return next({
       context: {
-        user: sessionData.user, // access context.user
-        session: sessionData.session, // access context.session.activeTeamId etc
+        user: sessionData.user,
+        session: sessionData.session,
       },
     });
   });

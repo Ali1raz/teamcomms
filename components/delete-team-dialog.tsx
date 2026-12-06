@@ -83,14 +83,12 @@ export function DeleteTeamDialog({
         </DialogHeader>
 
         <DialogFooter className="gap-2">
-          {/* Cancel — dismiss without doing anything */}
           <DialogClose asChild>
             <Button variant="outline" disabled={deleteTeamMutation.isPending}>
               Cancel
             </Button>
           </DialogClose>
 
-          {/* Destructive confirm button */}
           <Button
             variant="destructive"
             onClick={handleConfirm}

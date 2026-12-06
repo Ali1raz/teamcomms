@@ -123,7 +123,6 @@ export function TOCItems({
           i > 0 ? itemLineLengths[i - 1][1] + (top - positions[i - 1][1]) : top;
         while (l < n && path.getPointAtLength(l).y < top) l++;
 
-        // vertical line distance = bottom - top
         itemLineLengths.push([l, l + bottom - top]);
       }
     }

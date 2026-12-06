@@ -51,16 +51,9 @@ export interface MentionUser {
 }
 
 /**
- * Refences and Thanks to:
- *
+ * Suggestion list adapted from shadcn-tiptap-editor (MIT):
  * https://github.com/golomb1/shadcn-tiptap-editor/blob/3d77c0c28d46a148b740e4507b035ebbf92ae0b8/src/components/ui/editor/extenstions/mentions/mentions.tsx
- *
  */
-
-////////////////////////////////////////////////////////////////////////////////
-// Suggestion list (shadcn styled dropdown)
-////////////////////////////////////////////////////////////////////////////////
-
 class MentionList extends Component<
   SuggestionProps<MentionUser, MentionNodeAttrs>
 > {
