@@ -5,6 +5,7 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.string().url(),
     BETTER_AUTH_SECRET: z.string().min(1),
+    INTERNAL_SECRET: z.string().min(1),
     NODEMAILER_USER: z.string().min(1),
     NODEMAILER_APP_PASSWORD: z.string().min(1),
     GITHUB_CLIENT_ID: z.string().min(1),

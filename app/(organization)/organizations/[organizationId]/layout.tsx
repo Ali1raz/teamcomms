@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { RightSidebar } from "@/components/thread-sidebar/right-sidebar";
 import { ThreadProvider } from "@/components/thread-sidebar/thread-context";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { SIDEBAR_MEMBER_PREVIEW_COUNT } from "@/lib/app/constants";
 import { orpc } from "@/lib/orpc";
 import { getQueryClient, HydrateClient } from "@/lib/query/hydration";
 import { RealtimeProviderWrapper } from "./_components/realtime-provider-wrapper";
@@ -28,7 +29,11 @@ export default async function OrganizationLayout({
     ),
     queryClient.prefetchQuery(
       orpc.organization.members.list.queryOptions({
-        input: { organizationId },
+        input: {
+          organizationId,
+          page: 1,
+          perPage: SIDEBAR_MEMBER_PREVIEW_COUNT + 1,
+        },
       })
     ),
     queryClient.prefetchQuery(

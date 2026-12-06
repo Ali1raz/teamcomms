@@ -2,6 +2,7 @@
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Ban, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -109,7 +110,6 @@ export function OrganizationSwitcherCard() {
 
   const selectedOrg = organizations.find((o) => o.id === selectedId);
   const isSame = Boolean(activeId) && selectedId === activeId;
-  const isSwitching = isPending && !isSame;
 
   return (
     <div className="flex w-full mx-auto mt-10 flex-col gap-4 sm:items-center">
@@ -186,32 +186,36 @@ export function OrganizationSwitcherCard() {
             </SelectContent>
           </Select>
 
-          <Button
-            className="ml-auto w-full sm:w-fit"
-            variant={isSame ? "outline" : "default"}
-            disabled={isPending || (!isSame && !selectedId)}
-            onClick={() => {
-              if (isSame && activeId) {
-                router.push(`/organizations/${activeId}`);
-              } else if (selectedId) {
-                handleSwitch(selectedId);
-              }
-            }}
-          >
-            {isSwitching ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Switching...
-              </>
-            ) : isSame ? (
-              <>
+          {isSame && activeId ? (
+            <Button
+              asChild
+              className="ml-auto w-full sm:w-fit"
+              variant="outline"
+            >
+              <Link href={`/organizations/${activeId}`}>
                 Visit {activeOrganization?.name}
                 <ArrowRight />
-              </>
-            ) : (
-              "Switch"
-            )}
-          </Button>
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              className="ml-auto w-full sm:w-fit"
+              disabled={isPending || !selectedId}
+              onClick={() => {
+                if (selectedId) handleSwitch(selectedId);
+              }}
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Switching...
+                </>
+              ) : (
+                "Switch"
+              )}
+            </Button>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -5,7 +5,14 @@ import { Ban, ChevronDownIcon, ChevronsDownIcon, X } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useQueryState } from "nuqs";
 import { parseAsString } from "nuqs/server";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { EmptyState } from "@/components/general/empty-state";
 import { Button } from "@/components/ui/button";
 import { Marker, MarkerContent } from "@/components/ui/marker";
@@ -15,7 +22,6 @@ import type { ConversationScope } from "@/lib/conversation";
 import { conversationKey, conversationRoomId } from "@/lib/conversation";
 import { orpc } from "@/lib/orpc";
 import { formatLocalDate } from "@/lib/utils";
-import type { RealtimeUserSchemaType } from "@/realtime/schema";
 import { MessageItem } from "./message-item";
 
 export function MessageList({ scope }: { scope: ConversationScope }) {
@@ -27,6 +33,9 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
   const [scrollToBottomPending, setScrollToBottomPending] = useState(false);
   const [localDate, setLocalDate] = useState(() => new Date());
   const lastItemRef = useRef<string | undefined>(undefined);
+  // Distance from the bottom captured before an older page loads. Applied after
+  // the new page is committed so the viewport stays on the same message.
+  const scrollAnchorRef = useRef<number | null>(null);
   const { organizationId } = useParams<{
     organizationId: string;
   }>();
@@ -93,13 +102,8 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
     if (!el) return;
 
     if (el.scrollTop <= 80 && hasNextPage && !isFetching) {
-      const prevScrollHeight = el.scrollHeight;
-      const prevScrollTop = el.scrollTop;
-      fetchNextPage().then(() => {
-        // After loading new messages, adjust scroll to maintain position
-        const newScrollHeight = el.scrollHeight;
-        el.scrollTop = newScrollHeight - prevScrollHeight + prevScrollTop;
-      });
+      scrollAnchorRef.current = el.scrollHeight - el.scrollTop;
+      void fetchNextPage();
     }
     const atBottom = isNearBottom(el);
     setIsAtBottom(atBottom);
@@ -111,6 +115,22 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
   const messages = useMemo(() => {
     return data?.pages.flatMap((page) => page.messages) ?? [];
   }, [data]);
+
+  // Runs after React commits the newly fetched page, so scrollHeight already
+  // includes the older messages and the scroll adjustment is not a no-op.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pages.length is the commit signal for the newly fetched page.
+  useLayoutEffect(() => {
+    const anchor = scrollAnchorRef.current;
+    const el = ref.current;
+    if (anchor === null || !el) return;
+
+    scrollAnchorRef.current = null;
+    el.scrollTop = el.scrollHeight - anchor;
+  }, [data?.pages.length]);
+
+  useEffect(() => {
+    if (error) scrollAnchorRef.current = null;
+  }, [error]);
 
   useEffect(() => {
     // Refresh calendar labels at the viewer's next local midnight, including
@@ -220,8 +240,6 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
     mutationObserver.observe(el, {
       childList: true,
       subtree: true,
-      attributes: true,
-      characterData: true,
     });
 
     return () => {
@@ -274,21 +292,15 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
     }
   }, [scrollToBottomPending, messages.length]);
 
-  const currentUser = user
-    ? ({ id: user.id } satisfies RealtimeUserSchemaType)
-    : null;
-
-  const { onlineusers } = usePresence({
-    room: organizationId,
-    user: currentUser,
-  });
+  const { onlineusers } = usePresence({ room: organizationId });
 
   const onlineUserIds = useMemo(
     () => new Set(onlineusers.map((u) => u.id)),
     [onlineusers]
   );
 
-  if (error) {
+  // A failed "load older" must not throw away the pages already on screen.
+  if (error && !data) {
     return (
       <div className="flex h-full items-center justify-center p-4" role="alert">
         <EmptyState
@@ -334,7 +346,7 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-6 w-full h-full">
-        {[...Array(10)].map((_, i) => (
+        {[...Array(3)].map((_, i) => (
           <div
             key={`skeleton-${i}`}
             className="flex px-4 items-start gap-2 w-full"
@@ -359,11 +371,23 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
   return (
     <div className="relative h-full">
       <div ref={ref} onScroll={handleScroll} className="h-full overflow-y-auto">
+        {error && data && (
+          <div className="flex justify-center p-3" role="alert">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+            >
+              Couldn&apos;t load older messages. Retry
+            </Button>
+          </div>
+        )}
         {messageGroups.map((group) => (
           <div key={group.key}>
             <Marker className="px-4 sticky top-0 z-10 flex justify-center my-3">
               <MarkerContent className="bg-accent/80 text-accent-foreground border-border rounded-full px-2">
-                {group.label} - {group.messages.length} messages
+                {group.label}
               </MarkerContent>
             </Marker>
 

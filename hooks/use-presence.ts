@@ -1,31 +1,29 @@
 import usePartySocket from "partysocket/react";
 import { useState } from "react";
+import { client } from "@/lib/orpc";
 import {
   RealtimePresenceSchema,
-  type RealtimePresenceSchemaType,
   type RealtimeUserSchemaType,
 } from "@/realtime/schema";
 
 interface iAppProps {
   room: string;
-  user: RealtimeUserSchemaType | null;
 }
 
-export function usePresence({ room, user }: iAppProps) {
+export function usePresence({ room }: iAppProps) {
   const [onlineusers, setOnlineUsers] = useState<RealtimeUserSchemaType[]>([]);
   const socket = usePartySocket({
     host: process.env.NEXT_PUBLIC_PARTYKIT_HOST || "http://localhost:8787",
     room,
     party: "chat",
-    onOpen() {
-      console.log("Connected to room", room);
-      if (user) {
-        const message: RealtimePresenceSchemaType = {
-          type: "add-user",
-          payload: user,
-        };
-        socket.send(JSON.stringify(message));
-      }
+    // Presence is scoped to the organization room. The worker derives the
+    // online user from the token, so the client cannot claim another identity.
+    query: async () => {
+      const { token } = await client.realtime.token({
+        kind: "organization",
+        id: room,
+      });
+      return { token };
     },
     onMessage(event) {
       try {
@@ -41,11 +39,10 @@ export function usePresence({ room, user }: iAppProps) {
     },
 
     onClose() {
-      console.log("Disconnected from room", room);
       setOnlineUsers([]);
     },
     onError(error) {
-      console.log("Websocket Error", error);
+      console.error("Websocket Error", error);
       setOnlineUsers([]);
     },
   });

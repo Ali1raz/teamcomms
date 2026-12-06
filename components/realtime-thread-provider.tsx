@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import usePartySocket from "partysocket/react";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
-import { orpc } from "@/lib/orpc";
+import { client, orpc } from "@/lib/orpc";
 import {
   RealtimeReplyEventSchema,
   type RealtimeReplyEventSchemaType,
@@ -37,6 +37,13 @@ export function RealtimeThreadPRovider({
     host: process.env.NEXT_PUBLIC_PARTYKIT_HOST || "http://localhost:8787",
     room: threadId,
     party: "chat",
+    query: async () => {
+      const { token } = await client.realtime.token({
+        kind: "thread",
+        id: threadId,
+      });
+      return { token };
+    },
     onMessage(event) {
       try {
         const data = JSON.parse(event.data);

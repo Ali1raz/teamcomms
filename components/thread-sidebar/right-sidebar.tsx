@@ -32,7 +32,6 @@ import { usePresence } from "@/hooks/use-presence";
 import { conversationRoomId } from "@/lib/conversation";
 import { orpc } from "@/lib/orpc";
 import { formatRelativeTime } from "@/lib/utils";
-import type { RealtimeUserSchemaType } from "@/realtime/schema";
 import { RenderJSONtoHTML } from "../editor/render-content";
 import { ExpandableContent } from "../general/expandable-content";
 import { UserImage } from "../general/user-avatar";
@@ -152,14 +151,7 @@ export function RightSidebar({
 
   const { data: currentUserData } = useQuery(orpc.user.get.queryOptions());
 
-  const currentUser = currentUserData
-    ? ({ id: currentUserData.id } satisfies RealtimeUserSchemaType)
-    : null;
-
-  const { onlineusers } = usePresence({
-    room: organizationId,
-    user: currentUser,
-  });
+  const { onlineusers } = usePresence({ room: organizationId });
 
   const onlineUserIds = useMemo(
     () => new Set(onlineusers.map((user) => user.id)),
@@ -257,8 +249,10 @@ export function RightSidebar({
 
               <Marker variant="separator">
                 <MarkerContent className="text-sm text-muted-foreground px-3">
-                  {data.threads.length}{" "}
-                  {data.threads.length === 1 ? "reply" : "replies"}
+                  {data.parent.repliesCount}{" "}
+                  {data.parent.repliesCount === 1 ? "reply" : "replies"}
+                  {data.parent.repliesCount > data.threads.length &&
+                    ` · showing latest ${data.threads.length}`}
                 </MarkerContent>
               </Marker>
 

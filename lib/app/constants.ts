@@ -11,4 +11,8 @@ export const DEFAULT_CHANNELS = ["general", "announcements"] as const;
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_PER_PAGE = 10;
 export const MAX_PER_PAGE = 100;
+// A thread renders as one scroll area with no pagination UI, so cap the reply
+// payload instead of loading a thousand-row thread in one request.
+export const THREAD_REPLY_LIMIT = 50;
+
 export const PER_PAGE_OPTIONS = [5, 10, 20, 50] as const;

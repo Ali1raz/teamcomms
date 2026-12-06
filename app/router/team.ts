@@ -32,6 +32,7 @@ import {
   requireOrganizationMiddleware,
 } from "../middlewares/organization";
 import { requireTeamAccessMiddleware } from "../middlewares/team";
+import { toMemberOrderBy } from "./organization";
 
 export const createTeam = base
   .use(requireAuthMiddleware)
@@ -485,87 +486,82 @@ export const listTeamMembers = base
     const paginate = input.page !== undefined || input.perPage !== undefined;
     const perPage = paginate ? (input.perPage ?? DEFAULT_PER_PAGE) : undefined;
 
-    try {
-      const where = {
-        teamId: input.teamId,
+    // Start from the organization membership so sorting and pagination can run
+    // in the database instead of loading every team member into memory.
+    const where: Prisma.MemberWhereInput = {
+      organizationId: context.organization.id,
+      ...(input.role ? { role: input.role } : {}),
+      user: {
+        teammembers: { some: { teamId: input.teamId } },
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+    };
+
+    const orderBy = toMemberOrderBy(sortBy, sortOrder);
+    const select = {
+      role: true,
+      user: {
+        select: { id: true, name: true, email: true, image: true },
+      },
+    } as const;
+
+    const toMembers = (
+      rows: {
+        role: MembershipRole;
         user: {
-          ...(search
-            ? {
-                OR: [
-                  { name: { contains: search, mode: "insensitive" as const } },
-                  { email: { contains: search, mode: "insensitive" as const } },
-                ],
-              }
-            : {}),
-          ...(input.role
-            ? {
-                members: {
-                  some: {
-                    organizationId: context.organization.id,
-                    role: input.role,
-                  },
-                },
-              }
-            : {}),
-        },
-      };
-
-      const total = paginate
-        ? await prisma.teamMember.count({ where })
-        : undefined;
-      const pageCount =
-        total !== undefined && perPage !== undefined
-          ? Math.max(Math.ceil(total / perPage), 1)
-          : 1;
-      const page =
-        perPage !== undefined
-          ? clampPage(input.page ?? DEFAULT_PAGE, pageCount)
-          : DEFAULT_PAGE;
-
-      const rawMembers = await prisma.teamMember.findMany({
-        where,
-        select: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              image: true,
-              members: {
-                where: { organizationId: context.organization.id },
-                select: { role: true },
-                take: 1,
-              },
-            },
-          },
-        },
-      });
-
-      const members = rawMembers.map((m) => ({
-        id: m.user.id,
-        name: m.user.name,
-        email: m.user.email,
-        image: m.user.image ?? null,
-        role: m.user.members?.[0]?.role ?? "member",
+          id: string;
+          name: string;
+          email: string;
+          image: string | null;
+        };
+      }[]
+    ) =>
+      rows.map((member) => ({
+        id: member.user.id,
+        name: member.user.name,
+        email: member.user.email,
+        image: member.user.image ?? null,
+        role: member.role,
       }));
 
-      members.sort((a, b) => {
-        const dir = sortOrder === "asc" ? 1 : -1;
-        if (sortBy === "email") return a.email.localeCompare(b.email) * dir;
-        if (sortBy === "role") return a.role.localeCompare(b.role) * dir;
-        return a.name.localeCompare(b.name) * dir;
+    try {
+      if (!paginate || perPage === undefined) {
+        const rows = await prisma.member.findMany({ where, orderBy, select });
+
+        return {
+          members: toMembers(rows),
+          total: rows.length,
+          page: DEFAULT_PAGE,
+          perPage: rows.length || 1,
+          pageCount: 1,
+          canManage: isManagerRole(context.member.role),
+        };
+      }
+
+      const total = await prisma.member.count({ where });
+      const pageCount = Math.max(Math.ceil(total / perPage), 1);
+      const page = clampPage(input.page ?? DEFAULT_PAGE, pageCount);
+
+      const rows = await prisma.member.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * perPage,
+        take: perPage,
+        select,
       });
 
-      const pagedMembers =
-        perPage !== undefined
-          ? members.slice((page - 1) * perPage, page * perPage)
-          : members;
-
       return {
-        members: pagedMembers,
-        total: total ?? members.length,
+        members: toMembers(rows),
+        total,
         page,
-        perPage: perPage ?? (members.length || 1),
+        perPage,
         pageCount,
         canManage: isManagerRole(context.member.role),
       };

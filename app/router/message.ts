@@ -1,5 +1,6 @@
 import z from "zod";
-import type { Message } from "@/generated/prisma/client";
+import type { Message, Prisma } from "@/generated/prisma/client";
+import { THREAD_REPLY_LIMIT } from "@/lib/app/constants";
 import { sensitiveInfoAj } from "@/lib/arcjet-helpers";
 import type { ConversationScopeType } from "@/lib/conversation";
 import { inngest } from "@/lib/inngest/client";
@@ -55,6 +56,23 @@ function organizationScopeWhere(organizationId: string) {
   return {
     OR: [{ team: { organizationId } }, { channel: { organizationId } }],
   };
+}
+
+// Keyset cursor. Anchoring on (createdAt, id) keeps pagination working even
+// when the last message of a page is deleted between requests.
+function encodeMessageCursor(message: { id: string; createdAt: Date }) {
+  return `${message.createdAt.toISOString()}_${message.id}`;
+}
+
+function decodeMessageCursor(cursor: string) {
+  const separator = cursor.lastIndexOf("_");
+  if (separator <= 0) return null;
+
+  const createdAt = new Date(cursor.slice(0, separator));
+  const id = cursor.slice(separator + 1);
+  if (Number.isNaN(createdAt.getTime()) || !id) return null;
+
+  return { createdAt, id };
 }
 
 export const createMessage = base
@@ -266,27 +284,32 @@ export const listMessages = base
       };
     }
 
-    const messages = await prisma.message.findMany({
-      where: {
-        threadId: null,
-        ...messageScopeWhere(input.scope),
-        ...organizationScopeWhere(context.organization.id),
-      },
-      ...(input.cursor
-        ? {
-            cursor: {
-              id: input.cursor,
+    const baseWhere: Prisma.MessageWhereInput = {
+      threadId: null,
+      ...messageScopeWhere(input.scope),
+      ...organizationScopeWhere(context.organization.id),
+    };
+    const cursor = input.cursor ? decodeMessageCursor(input.cursor) : null;
+    const where: Prisma.MessageWhereInput = cursor
+      ? {
+          AND: [
+            baseWhere,
+            {
+              OR: [
+                { createdAt: { lt: cursor.createdAt } },
+                { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+              ],
             },
-            skip: 1,
-          }
-        : {}),
-      take: limit,
-      orderBy: [
-        {
-          createdAt: "desc",
-        },
-        { id: "desc" },
-      ],
+          ],
+        }
+      : baseWhere;
+
+    const rows = await prisma.message.findMany({
+      where,
+      // Fetch one extra row to know whether another page exists without an
+      // extra empty round trip.
+      take: limit + 1,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         content: true,
@@ -320,8 +343,12 @@ export const listMessages = base
       },
     });
 
+    const hasMore = rows.length > limit;
+    const messages = hasMore ? rows.slice(0, limit) : rows;
     const nextCursor =
-      messages.length === limit ? messages[messages.length - 1].id : null;
+      hasMore && messages.length > 0
+        ? encodeMessageCursor(messages[messages.length - 1])
+        : null;
 
     return {
       messages: messages.map(
@@ -420,28 +447,30 @@ export const updateMessage = base
     });
 
     const previousIds = new Set(message.mentions.map((m) => m.userId));
+    const nextIds = new Set(mentionedUserIds);
+    const removedIds = [...previousIds].filter((id) => !nextIds.has(id));
     const newlyMentionedIds = mentionedUserIds.filter(
       (id) => !previousIds.has(id)
     );
 
-    const updatedMessage = await prisma.$transaction(async (tx) => {
-      const updated = await tx.message.update({
-        where: {
-          id: input.messageId,
-        },
-        data: {
-          content: input.content,
-          // Preserve attachment edits from the message editor instead of silently dropping them.
-          imageUrl: input.imageUrl,
-          mentions: {
-            deleteMany: {},
-            createMany: {
-              data: mentionedUserIds.map((userId) => ({ userId })),
-            },
+    // Diff mentions instead of wiping and recreating every row. This keeps
+    // row identity (and any future read/notification state) stable across edits.
+    const updatedMessage = await prisma.message.update({
+      where: {
+        id: input.messageId,
+      },
+      data: {
+        content: input.content,
+        // Preserve attachment edits from the message editor instead of silently dropping them.
+        imageUrl: input.imageUrl,
+        mentions: {
+          deleteMany: { userId: { in: removedIds } },
+          createMany: {
+            data: newlyMentionedIds.map((userId) => ({ userId })),
+            skipDuplicates: true,
           },
         },
-      });
-      return updated;
+      },
     });
 
     if (newlyMentionedIds.length) {
@@ -675,9 +704,9 @@ export const listThreads = base
             userId: true,
           },
         },
-        // Fetch replies in the same query, ordered oldest-first for thread display
         replies: {
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: THREAD_REPLY_LIMIT,
           select: {
             id: true,
             content: true,
@@ -730,14 +759,14 @@ export const listThreads = base
         reactions: groupReactions(reactions, context.user.id),
         mentionedUserIds: mentions.map((m) => m.userId),
       },
-      threads: replies.map(
-        ({ _count, reactions, mentions: threadMentions, ...thread }) => ({
+      threads: [...replies]
+        .reverse()
+        .map(({ _count, reactions, mentions: threadMentions, ...thread }) => ({
           ...thread,
           repliesCount: _count.replies,
           reactions: groupReactions(reactions, context.user.id),
           mentionedUserIds: threadMentions.map((m) => m.userId),
-        })
-      ),
+        })),
     };
   });
 
