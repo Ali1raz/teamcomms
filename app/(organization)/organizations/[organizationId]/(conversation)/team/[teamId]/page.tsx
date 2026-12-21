@@ -16,7 +16,7 @@ export async function generateMetadata(
   const access = await client.team.get({ teamId }).catch(() => null);
 
   return {
-    title: access?.isMember ? access.team : "Team",
+    title: access?.isMember || access?.canManage ? access.team : "Team",
   };
 }
 
@@ -31,7 +31,7 @@ export default async function TeamIdPage(
 
   const access = await client.team.get({ teamId }).catch(() => null);
 
-  if (!access || !access.isMember) {
+  if (!access || (!access.isMember && !access.canManage)) {
     return (
       <EmptyState
         icon={Users}

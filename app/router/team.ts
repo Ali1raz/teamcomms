@@ -179,11 +179,15 @@ export const listTeams = base
     const search = input.search?.trim();
     const where: Prisma.TeamWhereInput = {
       organizationId: context.organization.id,
-      teammembers: {
-        some: {
-          userId: context.user.id,
-        },
-      },
+      ...(isManagerRole(context.member.role)
+        ? {}
+        : {
+            teammembers: {
+              some: {
+                userId: context.user.id,
+              },
+            },
+          }),
       ...(search ? { name: { contains: search, mode: "insensitive" } } : {}),
     };
     const sortOrder = input.sortOrder ?? "desc";
