@@ -2,6 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  BellOff,
+  BellPlus,
+  BellRing,
   Bookmark,
   Edit2,
   MessagesSquare,
@@ -16,6 +19,7 @@ import { ExpandableContent } from "@/components/general/expandable-content";
 import { UserImage } from "@/components/general/user-avatar";
 import { ImageZoom } from "@/components/kibo-ui/image-zoom";
 import { ReactionBar } from "@/components/reaction/reaction-bar";
+import { Badge } from "@/components/reui/badge";
 import { useThread } from "@/components/thread-sidebar/thread-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,10 +50,15 @@ export function MessageItem({
   const canCreateMessage = useOrganizationPermission({ message: ["create"] });
   const [isEditing, setIsEditing] = useState(false);
   const [saved, setSaved] = useState(message.savedByMe ?? false);
+  const [subscribed, setSubscribed] = useState(message.subscribedByMe ?? false);
 
   useEffect(() => {
     setSaved(message.savedByMe ?? false);
   }, [message.savedByMe]);
+
+  useEffect(() => {
+    setSubscribed(message.subscribedByMe ?? false);
+  }, [message.subscribedByMe]);
 
   const queryClient = useQueryClient();
 
@@ -84,6 +93,32 @@ export function MessageItem({
             input: { organizationId },
           }),
         });
+      },
+    })
+  );
+
+  const subscribeMutation = useMutation(
+    orpc.message.subscribe.mutationOptions({
+      onMutate: () => setSubscribed(true),
+      onError: () => {
+        setSubscribed(false);
+        toast.error("Failed to subscribe to message");
+      },
+      onSuccess: () => {
+        toast.success("Subscribed to message");
+      },
+    })
+  );
+
+  const unsubscribeMutation = useMutation(
+    orpc.message.unsubscribe.mutationOptions({
+      onMutate: () => setSubscribed(false),
+      onError: () => {
+        setSubscribed(true);
+        toast.error("Failed to unsubscribe from message");
+      },
+      onSuccess: () => {
+        toast.success("Unsubscribed from message");
       },
     })
   );
@@ -134,6 +169,12 @@ export function MessageItem({
           <p className="text-sm text-muted-foreground line-clamp-1">
             {formatRelativeTime(message.createdAt)}
           </p>
+          {subscribed && (
+            <Badge variant="info-light">
+              <BellRing />
+              Subscribed
+            </Badge>
+          )}
         </div>
         {isEditing ? (
           <EditMessageForm
@@ -214,6 +255,23 @@ export function MessageItem({
         messageId={message.id}
         onEdit={() => setIsEditing(true)}
         canEdit={message.user.id === currentUserId}
+        subscribed={subscribed}
+        isSubscriptionPending={
+          subscribeMutation.isPending || unsubscribeMutation.isPending
+        }
+        onToggleSubscribe={() => {
+          if (subscribed) {
+            unsubscribeMutation.mutate({
+              organizationId,
+              messageId: message.id,
+            });
+          } else {
+            subscribeMutation.mutate({
+              organizationId,
+              messageId: message.id,
+            });
+          }
+        }}
       />
     </div>
   );
@@ -223,10 +281,16 @@ function MessageActions({
   messageId,
   onEdit,
   canEdit,
+  subscribed,
+  isSubscriptionPending,
+  onToggleSubscribe,
 }: {
   messageId: string;
   onEdit: () => void;
   canEdit: boolean;
+  subscribed: boolean;
+  isSubscriptionPending: boolean;
+  onToggleSubscribe: () => void;
 }) {
   const { setThreadId } = useThread();
   const { setOpen, isMobile, setOpenMobile } = useSidebarWithSide("right");
@@ -256,6 +320,18 @@ function MessageActions({
         >
           <MessagesSquare />
           Open thread
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          disabled={isSubscriptionPending}
+          onSelect={(event) => {
+            event.preventDefault();
+            onToggleSubscribe();
+            setDropdownOpen(false);
+          }}
+        >
+          {subscribed ? <BellOff /> : <BellPlus />}
+          {subscribed ? "Unsubscribe" : "Subscribe"}
         </DropdownMenuItem>
 
         {canEdit && (

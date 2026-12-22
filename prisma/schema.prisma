@@ -26,6 +26,7 @@ model User {
   reactions   MessageReaction[]
   mentions    Mention[]
   savedMessages SavedMessage[]
+  messageSubscriptions MessageSubscription[]
 
   @@map("user")
 }
@@ -213,6 +214,7 @@ model Message {
   reactions MessageReaction[]
   mentions  Mention[]
   savedBy   SavedMessage[]
+  subscriptions MessageSubscription[]
 
   @@index([teamId, createdAt, id])
   @@index([channelId, createdAt, id])
@@ -236,6 +238,22 @@ model SavedMessage {
   @@index([userId])
   @@index([messageId])
   @@map("savedMessage")
+}
+
+model MessageSubscription {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
+  @@index([userId])
+  @@index([messageId])
+  @@map("messageSubscription")
 }
 
 model MessageReaction {
