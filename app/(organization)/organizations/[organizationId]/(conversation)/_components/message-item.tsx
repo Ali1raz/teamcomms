@@ -35,6 +35,10 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import type { MessageListItemType } from "../../../schema";
 import { DeleteMessageDialog } from "./delete-message-dialog";
 import { EditMessageForm } from "./edit-message-form";
+import {
+  SubscribeMessageDialog,
+  type SubscriptionDialogAction,
+} from "./subscribe-message-dialog";
 
 export function MessageItem({
   message,
@@ -51,6 +55,8 @@ export function MessageItem({
   const [isEditing, setIsEditing] = useState(false);
   const [saved, setSaved] = useState(message.savedByMe ?? false);
   const [subscribed, setSubscribed] = useState(message.subscribedByMe ?? false);
+  const [subscriptionDialogAction, setSubscriptionDialogAction] =
+    useState<SubscriptionDialogAction | null>(null);
 
   useEffect(() => {
     setSaved(message.savedByMe ?? false);
@@ -106,6 +112,7 @@ export function MessageItem({
       },
       onSuccess: () => {
         toast.success("Subscribed to message");
+        setSubscriptionDialogAction(null);
       },
     })
   );
@@ -119,9 +126,29 @@ export function MessageItem({
       },
       onSuccess: () => {
         toast.success("Unsubscribed from message");
+        setSubscriptionDialogAction(null);
       },
     })
   );
+
+  const isSubscriptionPending =
+    subscribeMutation.isPending || unsubscribeMutation.isPending;
+
+  function handleConfirmSubscription() {
+    if (!subscriptionDialogAction) return;
+
+    if (subscriptionDialogAction === "subscribe") {
+      subscribeMutation.mutate({
+        organizationId,
+        messageId: message.id,
+      });
+    } else {
+      unsubscribeMutation.mutate({
+        organizationId,
+        messageId: message.id,
+      });
+    }
+  }
 
   // Access thread context and right sidebar so the replies button can open the
   // thread panel in the same way the MessagesSquare action button does.
@@ -256,22 +283,20 @@ export function MessageItem({
         onEdit={() => setIsEditing(true)}
         canEdit={message.user.id === currentUserId}
         subscribed={subscribed}
-        isSubscriptionPending={
-          subscribeMutation.isPending || unsubscribeMutation.isPending
+        isSubscriptionPending={isSubscriptionPending}
+        onToggleSubscribe={() =>
+          setSubscriptionDialogAction(subscribed ? "unsubscribe" : "subscribe")
         }
-        onToggleSubscribe={() => {
-          if (subscribed) {
-            unsubscribeMutation.mutate({
-              organizationId,
-              messageId: message.id,
-            });
-          } else {
-            subscribeMutation.mutate({
-              organizationId,
-              messageId: message.id,
-            });
-          }
+      />
+
+      <SubscribeMessageDialog
+        action={subscriptionDialogAction}
+        isPending={isSubscriptionPending}
+        onOpenChange={(open) => {
+          if (!open && isSubscriptionPending) return;
+          if (!open) setSubscriptionDialogAction(null);
         }}
+        onConfirm={handleConfirmSubscription}
       />
     </div>
   );
