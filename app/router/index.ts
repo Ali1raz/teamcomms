@@ -14,8 +14,10 @@ import {
   listMessages,
   listThreads,
   saveMessage,
+  subscribeMessage,
   toggleReaction,
   unsaveMessage,
+  unsubscribeMessage,
   updateMessage,
 } from "./message";
 import {
@@ -96,6 +98,8 @@ export const router = {
     delete: deleteMessage,
     save: saveMessage,
     unsave: unsaveMessage,
+    subscribe: subscribeMessage,
+    unsubscribe: unsubscribeMessage,
     threads: {
       list: listThreads,
     },

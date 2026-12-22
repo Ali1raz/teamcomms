@@ -14,8 +14,10 @@ import {
   messageListItemSchema,
   RawReactionSchema,
   saveMessageSchema,
+  subscribeMessageSchema,
   toggleReactionSchema,
   unsaveMessageSchema,
+  unsubscribeMessageSchema,
   updateMessageSchema,
 } from "../(organization)/organizations/schema";
 import { readsecurityMiddleware } from "../middlewares/arcjet/read";
@@ -57,6 +59,31 @@ function organizationScopeWhere(organizationId: string) {
   return {
     OR: [{ team: { organizationId } }, { channel: { organizationId } }],
   };
+}
+
+async function findAccessibleMessage(
+  messageId: string,
+  organizationId: string,
+  userId: string,
+  role: string
+) {
+  const message = await prisma.message.findFirst({
+    where: { id: messageId, ...organizationScopeWhere(organizationId) },
+    select: { id: true, teamId: true },
+  });
+
+  if (!message) return { message: null, reason: "not-found" as const };
+
+  if (message.teamId && !isManagerRole(role)) {
+    const teamMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: message.teamId, userId } },
+      select: { id: true },
+    });
+
+    if (!teamMember) return { message: null, reason: "forbidden" as const };
+  }
+
+  return { message, reason: null };
 }
 
 // Keyset cursor. Anchoring on (createdAt, id) keeps pagination working even
@@ -266,6 +293,10 @@ export const listMessages = base
               userId: true,
             },
           },
+          subscriptions: {
+            where: { userId: context.user.id },
+            select: { id: true },
+          },
         },
       });
 
@@ -273,13 +304,16 @@ export const listMessages = base
         return { messages: [], nextCursor: null };
       }
 
+      const { subscriptions, ...messageFields } = message;
+
       return {
         messages: [
           {
-            ...message,
+            ...messageFields,
             repliesCount: message._count.replies,
             reactions: groupReactions(message.reactions, context.user.id),
             mentionedUserIds: message.mentions.map((m) => m.userId),
+            subscribedByMe: subscriptions.length > 0,
           },
         ],
         nextCursor: null,
@@ -342,6 +376,10 @@ export const listMessages = base
           where: { userId: context.user.id },
           select: { id: true },
         },
+        subscriptions: {
+          where: { userId: context.user.id },
+          select: { id: true },
+        },
       },
     });
 
@@ -354,12 +392,20 @@ export const listMessages = base
 
     return {
       messages: messages.map(
-        ({ _count, reactions, mentions, savedBy, ...message }) => ({
+        ({
+          _count,
+          reactions,
+          mentions,
+          savedBy,
+          subscriptions,
+          ...message
+        }) => ({
           ...message,
           repliesCount: _count.replies,
           reactions: groupReactions(reactions, context.user.id),
           mentionedUserIds: mentions.map((m) => m.userId),
           savedByMe: savedBy.length > 0,
+          subscribedByMe: subscriptions.length > 0,
         })
       ),
       nextCursor,
@@ -704,6 +750,10 @@ export const listThreads = base
             userId: true,
           },
         },
+        subscriptions: {
+          where: { userId: context.user.id },
+          select: { id: true },
+        },
         replies: {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: THREAD_REPLY_LIMIT,
@@ -733,6 +783,10 @@ export const listThreads = base
                 userId: true,
               },
             },
+            subscriptions: {
+              where: { userId: context.user.id },
+              select: { id: true },
+            },
           },
         },
       },
@@ -748,6 +802,7 @@ export const listThreads = base
       _count,
       reactions,
       mentions,
+      subscriptions,
       teamId: _teamId,
       ...parentFields
     } = parent;
@@ -758,15 +813,25 @@ export const listThreads = base
         repliesCount: _count.replies,
         reactions: groupReactions(reactions, context.user.id),
         mentionedUserIds: mentions.map((m) => m.userId),
+        subscribedByMe: subscriptions.length > 0,
       },
       threads: [...replies]
         .reverse()
-        .map(({ _count, reactions, mentions: threadMentions, ...thread }) => ({
-          ...thread,
-          repliesCount: _count.replies,
-          reactions: groupReactions(reactions, context.user.id),
-          mentionedUserIds: threadMentions.map((m) => m.userId),
-        })),
+        .map(
+          ({
+            _count,
+            reactions,
+            mentions: threadMentions,
+            subscriptions: threadSubscriptions,
+            ...thread
+          }) => ({
+            ...thread,
+            repliesCount: _count.replies,
+            reactions: groupReactions(reactions, context.user.id),
+            mentionedUserIds: threadMentions.map((m) => m.userId),
+            subscribedByMe: threadSubscriptions.length > 0,
+          })
+        ),
     };
   });
 
@@ -841,4 +906,95 @@ export const unsaveMessage = base
       },
     });
     return { saved: false };
+  });
+
+export const subscribeMessage = base
+  .use(requireAuthMiddleware)
+  .use(requireOrganizationMiddleware)
+  .use(requireMemberMiddleware)
+  .use(standardsecurityMiddleware)
+  .use(writesecurityMiddleware)
+  .route({
+    method: "POST",
+    path: "/messages/subscribe",
+    summary: "Subscribe to a message",
+    tags: ["message"],
+  })
+  .input(subscribeMessageSchema)
+  .use(requireActiveOrganizationMiddleware, (input) => input.organizationId)
+  .output(z.object({ subscribed: z.boolean() }))
+  .handler(async ({ context, input, errors }) => {
+    const access = await findAccessibleMessage(
+      input.messageId,
+      context.organization.id,
+      context.user.id,
+      context.member.role
+    );
+
+    if (!access.message) {
+      if (access.reason === "forbidden") {
+        throw errors.FORBIDDEN({
+          message: "You are not a member of this team",
+        });
+      }
+      throw errors.NOT_FOUND({ message: "Message not found" });
+    }
+
+    await prisma.messageSubscription.upsert({
+      where: {
+        userId_messageId: {
+          userId: context.user.id,
+          messageId: input.messageId,
+        },
+      },
+      create: {
+        userId: context.user.id,
+        messageId: input.messageId,
+      },
+      update: {},
+    });
+
+    return { subscribed: true };
+  });
+
+export const unsubscribeMessage = base
+  .use(requireAuthMiddleware)
+  .use(requireOrganizationMiddleware)
+  .use(requireMemberMiddleware)
+  .use(standardsecurityMiddleware)
+  .use(writesecurityMiddleware)
+  .route({
+    method: "POST",
+    path: "/messages/unsubscribe",
+    summary: "Unsubscribe from a message",
+    tags: ["message"],
+  })
+  .input(unsubscribeMessageSchema)
+  .use(requireActiveOrganizationMiddleware, (input) => input.organizationId)
+  .output(z.object({ subscribed: z.boolean() }))
+  .handler(async ({ context, input, errors }) => {
+    const access = await findAccessibleMessage(
+      input.messageId,
+      context.organization.id,
+      context.user.id,
+      context.member.role
+    );
+
+    if (!access.message) {
+      if (access.reason === "forbidden") {
+        throw errors.FORBIDDEN({
+          message: "You are not a member of this team",
+        });
+      }
+      throw errors.NOT_FOUND({ message: "Message not found" });
+    }
+
+    await prisma.messageSubscription.deleteMany({
+      where: {
+        userId: context.user.id,
+        messageId: input.messageId,
+      },
+    });
+
+    return { subscribed: false };
   });

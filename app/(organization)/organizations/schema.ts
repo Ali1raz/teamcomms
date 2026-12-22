@@ -128,6 +128,7 @@ export const messageListItemSchema = z.object({
   reactions: z.array(GroupedReactionSchema),
   mentionedUserIds: z.array(z.string()).optional(),
   savedByMe: z.boolean().optional(),
+  subscribedByMe: z.boolean().optional(),
   user: z.object({
     id: z.string(),
     name: z.string(),
@@ -158,6 +159,12 @@ export type SaveMessageType = z.infer<typeof saveMessageSchema>;
 
 export const unsaveMessageSchema = saveMessageSchema;
 export type UnsaveMessageType = z.infer<typeof unsaveMessageSchema>;
+
+export const subscribeMessageSchema = saveMessageSchema;
+export type SubscribeMessageType = z.infer<typeof subscribeMessageSchema>;
+
+export const unsubscribeMessageSchema = subscribeMessageSchema;
+export type UnsubscribeMessageType = z.infer<typeof unsubscribeMessageSchema>;
 
 export const savedMessageItemSchema = z.object({
   id: z.string(),
