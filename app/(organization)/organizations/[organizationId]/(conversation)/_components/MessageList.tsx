@@ -398,6 +398,7 @@ export function MessageList({ scope }: { scope: ConversationScope }) {
                 currentUserId={user.id}
                 onlineUserIds={onlineUserIds}
                 organizationId={organizationId}
+                highlighted={messageId === msg.id}
               />
             ))}
           </div>
