@@ -54,13 +54,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Setup Biome
-        uses: biomejs/setup-biome@v2
-        with:
-          version: latest
-
       - name: Run Biome
-        run: biome ci .
+        run: pnpm biome ci .
 
       - name: Check comment ratchet
         run: pnpm check:comments
