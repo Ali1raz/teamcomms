@@ -1,5 +1,5 @@
 {
-  "total": 368,
+  "total": 369,
   "files": {
     "app/(auth)/_components/login-form.tsx": 3,
     "app/(organization)/organizations/_components/create-organization-dialog.tsx": 1,
@@ -16,11 +16,10 @@
     "app/(organization)/organizations/layout.tsx": 2,
     "app/(organization)/organizations/schema.ts": 1,
     "app/api/search/route.ts": 1,
-    "app/api/uploadthing/route.ts": 3,
     "app/layout.tsx": 8,
     "app/profile/_components/user-sessions-tab.tsx": 1,
     "app/router/ai.ts": 4,
-    "app/router/message.ts": 26,
+    "app/router/message.ts": 27,
     "app/router/organization.ts": 4,
     "app/router/team.ts": 2,
     "app/router/user.ts": 3,
@@ -54,7 +53,7 @@
     "lib/auth-client.ts": 1,
     "lib/auth.ts": 3,
     "lib/hotkey.ts": 4,
-    "lib/inngest/functions.ts": 7,
+    "lib/inngest/functions.ts": 10,
     "lib/mentions.ts": 15,
     "lib/prisma.ts": 2,
     "lib/query/client.ts": 1,

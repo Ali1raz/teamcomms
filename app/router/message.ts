@@ -220,6 +220,24 @@ export const createMessage = base
       }
     }
 
+    if (input.threadId) {
+      try {
+        await inngest.send({
+          id: `message-subscription-reply-${message.id}`,
+          name: "message/reply.created",
+          data: {
+            messageId: message.id,
+            parentMessageId: input.threadId,
+            organizationId: context.organization.id,
+            teamId: scopeTeamId,
+          },
+        });
+      } catch (error) {
+        // The reply is already saved; a queue failure must not fail the send.
+        console.error("Failed to queue subscription reply emails", error);
+      }
+    }
+
     return { ...message, mentionedUserIds };
   });
 

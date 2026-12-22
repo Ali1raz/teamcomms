@@ -1,8 +1,11 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
-import { sendMentionEmails } from "@/lib/inngest/functions";
+import {
+  sendMentionEmails,
+  sendSubscriptionReplyEmails,
+} from "@/lib/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendMentionEmails],
+  functions: [sendMentionEmails, sendSubscriptionReplyEmails],
 });
