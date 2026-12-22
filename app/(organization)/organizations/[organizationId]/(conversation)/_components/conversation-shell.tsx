@@ -16,6 +16,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOrganizationRole } from "@/hooks/use-organization-role";
 import { orpc } from "@/lib/orpc";
+import { isManagerRole } from "@/lib/permissions";
 import type { ConversationTab } from "../../constants";
 import {
   toTeamMemberQueryInput,
@@ -43,7 +44,7 @@ export function ConversationShell({
   const queryClient = useQueryClient();
   const [tab, setTab] = useConversationTab();
   const [memberFilters, setMemberFilters] = useTeamMemberFilters();
-  const canManage = useOrganizationRole() !== "member";
+  const canManage = isManagerRole(useOrganizationRole());
 
   const tabItems = [
     { value: "messages", label: "Messages" },

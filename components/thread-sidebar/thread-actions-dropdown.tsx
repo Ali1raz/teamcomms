@@ -70,7 +70,7 @@ export function ThreadActionsDropdown({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Delete reply</DialogTitle>
           <DialogDescription>

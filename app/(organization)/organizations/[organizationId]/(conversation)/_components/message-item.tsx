@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSidebarWithSide } from "@/components/ui/sidebar";
+import { useOrganizationPermission } from "@/hooks/use-organization-role";
 import { orpc } from "@/lib/orpc";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import type { MessageListItemType } from "../../../schema";
@@ -42,6 +43,7 @@ export function MessageItem({
   onlineUserIds: Set<string>;
   organizationId: string;
 }) {
+  const canCreateMessage = useOrganizationPermission({ message: ["create"] });
   const [isEditing, setIsEditing] = useState(false);
   const [saved, setSaved] = useState(message.savedByMe ?? false);
 
@@ -164,6 +166,7 @@ export function MessageItem({
               <ReactionBar
                 messageId={message.id}
                 reactions={message.reactions}
+                canReact={canCreateMessage}
               />
               <Button
                 type="button"

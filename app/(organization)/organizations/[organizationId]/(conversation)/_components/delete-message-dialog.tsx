@@ -104,7 +104,7 @@ export function DeleteMessageDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Delete Message</DialogTitle>
           <DialogDescription>

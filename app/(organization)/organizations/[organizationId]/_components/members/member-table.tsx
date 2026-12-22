@@ -17,6 +17,7 @@ import { useOrganizationRole } from "@/hooks/use-organization-role";
 import { PER_PAGE_OPTIONS } from "@/lib/app/constants";
 import { orpc } from "@/lib/orpc";
 import { clampPage } from "@/lib/pagination";
+import { isManagerRole } from "@/lib/permissions";
 import { toMemberSortField } from "../../constants";
 import {
   hasActiveOrganizationMemberFilters,
@@ -51,7 +52,7 @@ export function MemberTable({ organizationId }: { organizationId: string }) {
   const pageCount = data?.pageCount ?? 1;
   const total = data?.total ?? 0;
   const teams = teamsData?.teams ?? [];
-  const canManageOrganization = useOrganizationRole() !== "member";
+  const canManageOrganization = isManagerRole(useOrganizationRole());
   const isRefreshing = isFetching && !isPending;
   const isLoading = isPending || isFetching || isFilterPending;
   const isFiltered = hasActiveOrganizationMemberFilters(filters);

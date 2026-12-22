@@ -28,6 +28,7 @@ import {
   requireActiveOrganizationMiddleware,
   requireOrganizationMiddleware,
 } from "../middlewares/organization";
+import { requireMessageCreatePermissionMiddleware } from "../middlewares/permission";
 import { requireTeamAccessMiddleware } from "../middlewares/team";
 
 async function findConversationInOrganization(
@@ -79,6 +80,7 @@ export const createMessage = base
   .use(requireAuthMiddleware)
   .use(requireOrganizationMiddleware)
   .use(requireMemberMiddleware)
+  .use(requireMessageCreatePermissionMiddleware)
   .use(standardsecurityMiddleware)
   .use(writesecurityMiddleware)
   .route({
@@ -552,6 +554,7 @@ export const toggleReaction = base
   .use(requireAuthMiddleware)
   .use(requireOrganizationMiddleware)
   .use(requireMemberMiddleware)
+  .use(requireMessageCreatePermissionMiddleware)
   .use(standardsecurityMiddleware)
   .use(writesecurityMiddleware)
   .route({

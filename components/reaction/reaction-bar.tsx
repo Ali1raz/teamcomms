@@ -25,6 +25,7 @@ import {
 interface ReactionBarProps {
   messageId: string;
   reactions: GroupedReactionSchemaType[];
+  canReact: boolean;
 }
 
 type ThreadData = Awaited<ReturnType<typeof client.message.threads.list>>;
@@ -87,7 +88,11 @@ function updateThreadDataReactions(
   };
 }
 
-export function ReactionBar({ messageId, reactions }: ReactionBarProps) {
+export function ReactionBar({
+  messageId,
+  reactions,
+  canReact,
+}: ReactionBarProps) {
   const queryClient = useQueryClient();
   const { organizationId } = useParams<{ organizationId: string }>();
   const { send } = useRealtimeConversation();
@@ -192,6 +197,7 @@ export function ReactionBar({ messageId, reactions }: ReactionBarProps) {
   );
 
   function handleToggle(emoji: string) {
+    if (!canReact) return;
     toggleReactionMutation.mutate({ organizationId, messageId, emoji });
   }
 
@@ -210,17 +216,22 @@ export function ReactionBar({ messageId, reactions }: ReactionBarProps) {
                   "border-primary bg-primary/10 text-primary"
               )}
               onClick={() => handleToggle(reaction.emoji)}
+              disabled={!canReact}
             >
               <span>{reaction.emoji}</span>
               <span>{reaction.count}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            {reaction.reactedByMe ? "Remove your reaction" : "Add reaction"}
+            {!canReact
+              ? "Read-only"
+              : reaction.reactedByMe
+                ? "Remove your reaction"
+                : "Add reaction"}
           </TooltipContent>
         </Tooltip>
       ))}
-      <ReactionEmojiPicker onSelect={handleToggle} />
+      {canReact && <ReactionEmojiPicker onSelect={handleToggle} />}
     </div>
   );
 }

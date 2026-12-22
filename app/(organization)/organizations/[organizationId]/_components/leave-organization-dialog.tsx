@@ -67,7 +67,7 @@ export function LeaveOrganizationDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Leave Organization</DialogTitle>
           <DialogDescription>

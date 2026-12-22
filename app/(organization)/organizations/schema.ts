@@ -67,13 +67,23 @@ export const listMessagesSchema = z.object({
 });
 export type ListMessagesType = z.infer<typeof listMessagesSchema>;
 
-export const inviteMemberSchema = z.object({
-  email: z.email("Invalid email address"),
-  role: z.enum(MembershipRole),
-  organizationId: z.string(),
-  resend: z.boolean(),
-  teamId: z.string().nullable(),
-});
+export const inviteMemberSchema = z
+  .object({
+    email: z.email("Invalid email address"),
+    role: z.enum(MembershipRole),
+    organizationId: z.string(),
+    resend: z.boolean(),
+    teamId: z.string().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.role === "guest" && !value.teamId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["teamId"],
+        message: "A team is required for guest invitations",
+      });
+    }
+  });
 
 export type InviteMemberSchemaType = z.infer<typeof inviteMemberSchema>;
 

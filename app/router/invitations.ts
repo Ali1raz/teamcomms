@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import z from "zod/v3";
+import z from "zod";
+import { MembershipRole } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
 import { errorMessage } from "@/lib/error-message";
 import { standardsecurityMiddleware } from "../middlewares/arcjet/standard";
@@ -28,7 +29,7 @@ export const getInvitionDEtails = base
         organizationName: z.string(),
         organizationSlug: z.string(),
         email: z.string(),
-        role: z.enum(["member", "owner", "admin"]),
+        role: z.enum([...Object.values(MembershipRole)]),
         status: z.enum(["pending", "accepted", "rejected", "canceled"]),
         inviterId: z.string(),
         inviterEmail: z.string(),

@@ -103,7 +103,7 @@ export function DeleteChannelDialog({
           </Button>
         )}
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-lg">
         <AlertDialogHeader>
           <AlertDialogTitle>Delete channel</AlertDialogTitle>
           <AlertDialogDescription>

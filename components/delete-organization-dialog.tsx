@@ -60,7 +60,7 @@ export function DeleteOrganizationDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-100">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-xs text-muted-foreground">
           <DialogTitle>Delete Organization</DialogTitle>
           <DialogDescription>

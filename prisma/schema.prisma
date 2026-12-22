@@ -118,6 +118,7 @@ enum MembershipRole {
   owner
   admin
   member
+  guest
 }
 
 model Invitation {

@@ -72,7 +72,7 @@ export function CancelInvitationDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-100">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-xs">
           <DialogTitle>Cancel Invitation</DialogTitle>
           <DialogDescription>

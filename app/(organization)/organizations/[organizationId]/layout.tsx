@@ -19,7 +19,14 @@ export default async function OrganizationLayout({
   const { organizationId } = await params;
   const queryClient = getQueryClient();
 
-  await requireOrganizationAccess(queryClient, organizationId);
+  const organizationList = await requireOrganizationAccess(
+    queryClient,
+    organizationId
+  );
+  const role =
+    organizationList.organizations.find(
+      (organization) => organization.id === organizationId
+    )?.role ?? "member";
 
   await Promise.all([
     queryClient.prefetchQuery(
@@ -51,6 +58,7 @@ export default async function OrganizationLayout({
             {children}
           </SidebarInset>
           <RightSidebar
+            role={role}
             collapsible="offcanvas"
             variant="sidebar"
             side="right"

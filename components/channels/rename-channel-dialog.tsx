@@ -110,7 +110,7 @@ export function RenameChannelDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Rename channel</DialogTitle>
           <DialogDescription>Update this channel.</DialogDescription>

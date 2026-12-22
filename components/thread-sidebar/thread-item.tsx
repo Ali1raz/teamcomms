@@ -30,6 +30,7 @@ export function ThreadItem({
   setDeletingThreadId,
   onlineUserIds,
   organizationUserId,
+  canReact,
 }: {
   scope: ConversationScope;
   thread: ThreadsData["threads"][number];
@@ -40,6 +41,7 @@ export function ThreadItem({
   setDeletingThreadId: (id: string | null) => void;
   onlineUserIds: Set<string>;
   organizationUserId: string | undefined;
+  canReact: boolean;
 }) {
   const queryClient = useQueryClient();
   const { organizationId } = useParams<{ organizationId: string }>();
@@ -197,7 +199,11 @@ export function ThreadItem({
               </ImageZoom>
             )}
 
-            <ReactionBar messageId={thread.id} reactions={thread.reactions} />
+            <ReactionBar
+              messageId={thread.id}
+              reactions={thread.reactions}
+              canReact={canReact}
+            />
           </div>
         </div>
       </div>

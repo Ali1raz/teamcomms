@@ -27,8 +27,10 @@ import {
   SidebarRail,
   useSidebarWithSide,
 } from "@/components/ui/sidebar";
+import type { MembershipRole } from "@/generated/prisma/enums";
 import { useConversationScope } from "@/hooks/use-conversation-scope";
 import { usePresence } from "@/hooks/use-presence";
+import { authClient } from "@/lib/auth-client";
 import { conversationRoomId } from "@/lib/conversation";
 import { orpc } from "@/lib/orpc";
 import { formatRelativeTime } from "@/lib/utils";
@@ -53,13 +55,21 @@ function EmptyState() {
 
 export function RightSidebar({
   width = "24rem",
+  role,
   ...props
-}: ComponentProps<typeof Sidebar> & { width?: string }) {
+}: ComponentProps<typeof Sidebar> & {
+  width?: string;
+  role: MembershipRole;
+}) {
   const { threadId: contextThreadId, setThreadId } = useThread();
   const { open, setOpen, isMobile, setOpenMobile } =
     useSidebarWithSide("right");
   const { organizationId } = useParams<{ organizationId: string }>();
   const scope = useConversationScope();
+  const canCreateMessage = authClient.organization.checkRolePermission({
+    role,
+    permissions: { message: ["create"] },
+  });
   const roomId = scope ? conversationRoomId(scope) : null;
   const prevRoomIdRef = useRef(roomId);
   const [editingThreadId, setEditingThreadId] = useState<string | null>(null);
@@ -171,7 +181,9 @@ export function RightSidebar({
           <div className="flex items-center justify-between">
             <h1 className="text-lg font-semibold">Replies</h1>
             <div className="flex items-center gap-2">
-              <SummarizeThreadPopover threadId={effectiveThreadId} />
+              {canCreateMessage && (
+                <SummarizeThreadPopover threadId={effectiveThreadId} />
+              )}
               <Button
                 variant="outline"
                 size="icon"
@@ -240,6 +252,7 @@ export function RightSidebar({
                     <ReactionBar
                       messageId={data.parent.id}
                       reactions={data.parent.reactions}
+                      canReact={canCreateMessage}
                     />
                   </div>
                 </div>
@@ -267,27 +280,30 @@ export function RightSidebar({
                     setDeletingThreadId={setDeletingThreadId}
                     onlineUserIds={onlineUserIds}
                     organizationUserId={currentUserData?.id}
+                    canReact={canCreateMessage}
                   />
                 ))}
               </div>
             </div>
           )}
         </SidebarContent>
-        <SidebarFooter className="border-t px-2 shrink-0">
-          {effectiveThreadId ? (
-            <Suspense fallback={null}>
-              <ThreadsForm
-                key={effectiveThreadId}
-                scope={scope}
-                threadId={effectiveThreadId}
-                editingThread={selectedEditingThread}
-                onCancelEdit={() => setEditingThreadId(null)}
-              />
-            </Suspense>
-          ) : (
-            <EmptyState />
-          )}
-        </SidebarFooter>
+        {canCreateMessage && (
+          <SidebarFooter className="border-t px-2 shrink-0">
+            {effectiveThreadId ? (
+              <Suspense fallback={null}>
+                <ThreadsForm
+                  key={effectiveThreadId}
+                  scope={scope}
+                  threadId={effectiveThreadId}
+                  editingThread={selectedEditingThread}
+                  onCancelEdit={() => setEditingThreadId(null)}
+                />
+              </Suspense>
+            ) : (
+              <EmptyState />
+            )}
+          </SidebarFooter>
+        )}
       </Sidebar>
     </RealtimeThreadPRovider>
   );

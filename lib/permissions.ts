@@ -8,19 +8,26 @@ import type { MembershipRole } from "@/generated/prisma/enums";
 
 export const statement = {
   ...defaultStatements,
+  message: ["create"],
 } as const;
 
 export const ac = createAccessControl(statement);
 
 export const roles = {
-  member: ac.newRole({
-    ...defaultRoles.member.statements,
+  owner: ac.newRole({
+    ...defaultRoles.owner.statements,
+    message: ["create"],
   }),
   admin: ac.newRole({
     ...adminAc.statements,
+    message: ["create"],
   }),
-  owner: ac.newRole({
-    ...defaultRoles.owner.statements,
+  member: ac.newRole({
+    ...defaultRoles.member.statements,
+    message: ["create"],
+  }),
+  guest: ac.newRole({
+    ...defaultRoles.member.statements,
   }),
 } satisfies Record<MembershipRole, ReturnType<typeof ac.newRole>>;
 

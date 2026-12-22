@@ -40,6 +40,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/lib/orpc";
+import { isManagerRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export function OrganizationList() {
@@ -178,7 +179,7 @@ export function OrganizationList() {
                             Switch to this Organization
                           </DropdownMenuItem>
                         )}
-                        {ws.role !== "member" && (
+                        {isManagerRole(ws.role) && (
                           <>
                             <DropdownMenuItem asChild>
                               <Link
