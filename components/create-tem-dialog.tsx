@@ -99,7 +99,7 @@ export function CreateTeamDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create Team</DialogTitle>
           <DialogDescription>Create new team to get started</DialogDescription>

@@ -73,7 +73,7 @@ export function DeleteTeamDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-100">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-xs text-muted-foreground">
           <DialogTitle>Delete Team</DialogTitle>
           <DialogDescription>

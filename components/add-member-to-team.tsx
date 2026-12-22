@@ -131,7 +131,7 @@ export function AddMemberToTeam({
       <DialogTrigger asChild>
         {children ?? <Button>Add Member</Button>}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <DialogTitle>Add Member to Team</DialogTitle>
         <DialogDescription>
           Following are the all organization members, choose from them, or

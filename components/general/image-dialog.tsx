@@ -33,7 +33,7 @@ export function ImageUploadDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Upload Image</DialogTitle>
           <DialogDescription>

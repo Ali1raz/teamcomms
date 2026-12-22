@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useOrganizationRole } from "@/hooks/use-organization-role";
 import { orpc } from "@/lib/orpc";
+import { isManagerRole } from "@/lib/permissions";
 import { InviteOrganizationDialog } from "../../_components/invite-organization-dialog";
 
 export function OrganizationHeader() {
@@ -16,7 +17,7 @@ export function OrganizationHeader() {
     channelId?: string;
     organizationId: string;
   }>();
-  const canManageOrganization = useOrganizationRole() !== "member";
+  const canManageOrganization = isManagerRole(useOrganizationRole());
   const {
     data: { currentOrganization },
   } = useSuspenseQuery(orpc.organization.list.queryOptions());

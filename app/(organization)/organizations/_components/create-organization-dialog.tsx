@@ -89,7 +89,7 @@ export function CreateOrganizationDialog({
       <DialogTrigger asChild>
         {children ?? <Button>Create Organization</Button>}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create Organization</DialogTitle>
           <DialogDescription>Create a new organization.</DialogDescription>

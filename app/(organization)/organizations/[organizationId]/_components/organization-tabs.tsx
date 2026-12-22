@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOrganizationRole } from "@/hooks/use-organization-role";
 import { orpc } from "@/lib/orpc";
+import { isManagerRole } from "@/lib/permissions";
 import type { OrganizationTab } from "../constants";
 import {
   toChannelQueryInput,
@@ -37,7 +38,7 @@ export function OrganizationTabs({
   const organization = organizationData?.organizations.find(
     (item) => item.id === organizationId
   );
-  const canManageOrganization = useOrganizationRole() !== "member";
+  const canManageOrganization = isManagerRole(useOrganizationRole());
 
   function prefetchTab(nextTab: OrganizationTab) {
     if (nextTab === "teams") {

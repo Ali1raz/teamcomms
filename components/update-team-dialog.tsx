@@ -113,7 +113,7 @@ export function UpdateTeamDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-100">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-xs text-muted-foreground">
           <DialogTitle>Update Team</DialogTitle>
           <DialogDescription>Update team details</DialogDescription>

@@ -38,6 +38,7 @@ import { useOrganizationRole } from "@/hooks/use-organization-role";
 import { usePresence } from "@/hooks/use-presence";
 import { SIDEBAR_MEMBER_PREVIEW_COUNT } from "@/lib/app/constants";
 import { orpc } from "@/lib/orpc";
+import { isManagerRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { AddMemberToTeam } from "./add-member-to-team";
 import { CreateTeamDialog } from "./create-tem-dialog";
@@ -105,7 +106,7 @@ export function AppSidebar({
   );
   const channels = channelsQuery.data?.channels ?? [];
 
-  const canManageOrganization = useOrganizationRole() !== "member";
+  const canManageOrganization = isManagerRole(useOrganizationRole());
 
   return (
     <Sidebar {...props}>

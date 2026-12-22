@@ -65,7 +65,7 @@ export function RemoveMemberDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-100">
+      <DialogContent className="sm:max-w-lg">
         <DialogTitle>Remove Member</DialogTitle>
         <DialogDescription>
           Are you sure you want to remove{" "}

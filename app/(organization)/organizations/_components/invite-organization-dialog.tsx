@@ -80,6 +80,8 @@ export function InviteOrganizationDialog({
     mode: "onChange",
   });
 
+  const selectedRole = form.watch("role");
+
   const createInviteMutation = useMutation(
     orpc.organization.members.invite.mutationOptions({
       onSuccess: () => {
@@ -168,13 +170,20 @@ export function InviteOrganizationDialog({
                           admin: Full access except delete organization/change
                           owner.
                         </p>
-                        <p>member: read-only on organization data.</p>
+                        <p>member: can read and post in conversations.</p>
+                        <p>
+                          guest: read-only access to conversations in their
+                          team.
+                        </p>
                       </HoverCardContent>
                     </HoverCard>
                   </div>
                   <Select
-                    defaultValue="member"
-                    onValueChange={(value) => field.onChange(value)}
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      void form.trigger("teamId");
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select a role" />
@@ -184,7 +193,7 @@ export function InviteOrganizationDialog({
                         <SelectLabel>Select a role</SelectLabel>
                         {Object.values(MembershipRole).map((role) => (
                           <SelectItem key={role} value={role}>
-                            {role}
+                            {role.charAt(0).toUpperCase() + role.slice(1)}
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -239,18 +248,22 @@ export function InviteOrganizationDialog({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Team</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Team
+                    <span className="text-muted-foreground">
+                      {selectedRole === "guest"
+                        ? "(required for guests)"
+                        : "(optional)"}
+                    </span>
+                  </FieldLabel>
                   <Select
-                    defaultValue={teamId}
+                    value={field.value ?? ""}
                     onValueChange={(value) =>
                       value ? field.onChange(value) : null
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue
-                        placeholder="Select a team"
-                        defaultValue={teamId}
-                      />
+                      <SelectValue placeholder="Select a team" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>

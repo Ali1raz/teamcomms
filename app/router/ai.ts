@@ -8,11 +8,15 @@ import { formatLocalDateTime, jsonToMarkdown } from "@/lib/utils";
 import { aiMiddleware } from "../middlewares/ai-aj";
 import { requireAuthMiddleware } from "../middlewares/auth";
 import { base } from "../middlewares/bast";
+import { requireMemberMiddleware } from "../middlewares/member";
 import { requireOrganizationMiddleware } from "../middlewares/organization";
+import { requireMessageCreatePermissionMiddleware } from "../middlewares/permission";
 
 export const generateThreadSummary = base
   .use(requireAuthMiddleware)
   .use(requireOrganizationMiddleware)
+  .use(requireMemberMiddleware)
+  .use(requireMessageCreatePermissionMiddleware)
   .use(aiMiddleware)
   .route({
     method: "GET",
@@ -151,6 +155,8 @@ export const generateThreadSummary = base
 export const generateCompose = base
   .use(requireAuthMiddleware)
   .use(requireOrganizationMiddleware)
+  .use(requireMemberMiddleware)
+  .use(requireMessageCreatePermissionMiddleware)
   .use(aiMiddleware)
   .route({
     method: "GET",

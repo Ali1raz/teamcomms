@@ -223,7 +223,7 @@ export function UserSessionsCard({
                 Sign out from all other devices
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-lg">
               <div className="flex flex-col items-center text-center gap-2 ">
                 <div className="size-12 rounded-full bg-destructive/10 flex items-center justify-center">
                   <ShieldAlert className="size-6 text-destructive" />
