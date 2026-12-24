@@ -11,6 +11,13 @@ export function MemberRoleBadge({ role }: { role: MembershipRole }) {
             ? "default"
             : "secondary"
       }
+      className={
+        role === "owner"
+          ? "capitalize text-destructive!"
+          : role === "admin"
+            ? "capitalize text-primary-foreground!"
+            : "capitalize text-secondary-foreground!"
+      }
     >
       {role}
     </Badge>

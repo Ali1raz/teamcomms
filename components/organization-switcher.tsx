@@ -1,11 +1,19 @@
 "use client";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronsUpDown, PlusIcon } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronsUpDown,
+  PlusIcon,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CreateOrganizationDialog } from "@/app/(organization)/organizations/_components/create-organization-dialog";
+import { MemberRoleBadge } from "@/components/general/member-role-badge";
 import { OrganizationAvatar } from "@/components/general/organization-avatar";
 import {
   DropdownMenu,
@@ -23,7 +31,6 @@ import {
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/lib/orpc";
-import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
@@ -92,7 +99,7 @@ export function OrganizationSwitcher() {
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
-            className="w-64 rounded-lg"
+            className="w-72 rounded-lg"
             align="start"
             side={isMobile ? "bottom" : "right"}
             sideOffset={8}
@@ -101,29 +108,61 @@ export function OrganizationSwitcher() {
               Your Organizations
             </DropdownMenuLabel>
 
-            {organizations.map((org) => (
-              <DropdownMenuItem
-                key={org.id}
-                onClick={() => handleChange(org.id)}
-                className={cn(
-                  "flex items-center gap-2 justify-between p-2 group",
-                  org.id === activeId && "bg-accent"
-                )}
-              >
-                <div className="flex items-center gap-2 min-w-0">
+            {organizations.map((org) => {
+              const isActive = org.id === activeId;
+              const itemContent = (
+                <>
                   <OrganizationAvatar
                     organization={org}
-                    className="size-5 rounded-md"
+                    className="size-6 rounded-md"
                   />
-                  <span className="truncate">{org.name}</span>
-                </div>
-                {org.id === activeId && (
-                  <Badge className="shrink-0 bg-primary text-primary-foreground group-hover:text-primary-foreground!">
-                    Active
-                  </Badge>
-                )}
-              </DropdownMenuItem>
-            ))}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-medium">{org.name}</span>
+                    <div className="flex items-center gap-2">
+                      <MemberRoleBadge role={org.role} />
+                      {isActive && (
+                        <Badge
+                          variant="secondary"
+                          className="text-secondary-foreground!"
+                        >
+                          <Check /> Active
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground group-focus:text-accent-foreground">
+                    {isActive ? "Details" : "Switch"}
+                    {isActive ? (
+                      <ArrowUpRight className="size-3.5" />
+                    ) : (
+                      <ArrowRight className="size-3.5" />
+                    )}
+                  </span>
+                </>
+              );
+
+              if (isActive) {
+                return (
+                  <DropdownMenuItem
+                    key={org.id}
+                    asChild
+                    className="flex items-center gap-2 justify-between p-2 group bg-accent"
+                  >
+                    <Link href={`/organizations/${org.id}`}>{itemContent}</Link>
+                  </DropdownMenuItem>
+                );
+              }
+
+              return (
+                <DropdownMenuItem
+                  key={org.id}
+                  onClick={() => handleChange(org.id)}
+                  className="flex items-center gap-2 justify-between p-2 group"
+                >
+                  {itemContent}
+                </DropdownMenuItem>
+              );
+            })}
 
             <DropdownMenuSeparator />
             <DropdownMenuItem className="my-4" asChild>

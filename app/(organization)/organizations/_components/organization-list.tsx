@@ -2,6 +2,7 @@
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
+  ArrowRight,
   ArrowUpRight,
   Ban,
   Check,
@@ -177,6 +178,7 @@ export function OrganizationList() {
                         {ws.id !== activeOrganization?.id && (
                           <DropdownMenuItem onClick={() => handleSwitch(ws.id)}>
                             Switch to this Organization
+                            <ArrowRight className="ml-auto size-4" />
                           </DropdownMenuItem>
                         )}
                         {isManagerRole(ws.role) && (
