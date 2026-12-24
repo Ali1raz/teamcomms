@@ -94,8 +94,6 @@ import { OrderStatus } from '@/types/order' // wherever it already exists in cod
 if (order.status === OrderStatus.Paid) { ... }
 ```
 
-dont run pnpm build or type check until mentioned,
-
 - If the request is ambiguous, ask one clear question instead of guessing.
 - Derive types from a single source (zod schema, parser, DB/API types). Never hand-write a duplicate.
 - One source of truth for each constant, default, and param key.
