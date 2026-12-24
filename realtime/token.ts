@@ -8,7 +8,7 @@ export type RealtimeTokenPayload = {
   sub: string;
   room: string;
   org: string;
-  role?: MembershipRole;
+  role: MembershipRole;
   exp: number;
 };
 
@@ -81,23 +81,30 @@ export async function verifyRealtimeToken(
     );
     if (!valid) return null;
 
-    const payload = JSON.parse(
-      decoder.decode(fromBase64Url(body))
-    ) as RealtimeTokenPayload;
+    const payload = JSON.parse(decoder.decode(fromBase64Url(body))) as Record<
+      string,
+      unknown
+    >;
+    const role = z.enum(MembershipRole).safeParse(payload.role);
 
     if (
       typeof payload.sub !== "string" ||
       typeof payload.room !== "string" ||
       typeof payload.org !== "string" ||
-      (payload.role !== undefined &&
-        !z.enum(MembershipRole).safeParse(payload.role).success) ||
+      !role.success ||
       typeof payload.exp !== "number" ||
       payload.exp <= Date.now()
     ) {
       return null;
     }
 
-    return payload;
+    return {
+      sub: payload.sub,
+      room: payload.room,
+      org: payload.org,
+      role: role.data,
+      exp: payload.exp,
+    };
   } catch {
     // Malformed base64 or JSON is just an invalid token.
     return null;
