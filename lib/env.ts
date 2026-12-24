@@ -3,8 +3,10 @@ import * as z from "zod";
 
 export const env = createEnv({
   server: {
-    DATABASE_URL: z.string().url(),
+    DATABASE_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(1),
+    OAUTH_PROXY_PRODUCTION_URL: z.url(),
+    OAUTH_PROXY_SECRET: z.string().min(1),
     INTERNAL_SECRET: z.string().min(1),
     NODEMAILER_USER: z.string().min(1),
     NODEMAILER_APP_PASSWORD: z.string().min(1),
@@ -21,7 +23,7 @@ export const env = createEnv({
     INNGEST_SIGNING_KEY: z.string().optional(),
   },
   client: {
-    NEXT_PUBLIC_BETTER_AUTH_URL: z.string().url(),
+    NEXT_PUBLIC_BETTER_AUTH_URL: z.url(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_BETTER_AUTH_URL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,

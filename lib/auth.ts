@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { lastLoginMethod, organization } from "better-auth/plugins";
+import { lastLoginMethod, oAuthProxy, organization } from "better-auth/plugins";
 import { SendEmail } from "@/app/action";
 import { provisionDefaultChannels } from "@/lib/channel-provisioning";
 import { env } from "@/lib/env";
@@ -35,8 +35,9 @@ export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
       env.NEXT_PUBLIC_BETTER_AUTH_URL,
-      "*.vercel.app", // All Vercel previews
-      "localhost:*", // Local development all ports
+      // Previews
+      "team*-ali-razas-projects-97c88452.vercel.app",
+      "localhost:*", // Local development on any port
     ],
     fallback: "http://localhost:3000",
     protocol: process.env.NODE_ENV === "development" ? "http" : "https",
@@ -55,6 +56,10 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    oAuthProxy({
+      productionURL: env.OAUTH_PROXY_PRODUCTION_URL,
+      secret: env.OAUTH_PROXY_SECRET,
+    }),
     lastLoginMethod({
       cookieName: "teamcomms.last_used_login_method",
       maxAge: 60 * 60 * 24 * 30,
