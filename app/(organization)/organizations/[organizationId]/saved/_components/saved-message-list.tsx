@@ -12,9 +12,11 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { RenderJSONtoHTML } from "@/components/editor/render-content";
+import { MemberRoleBadge } from "@/components/general/member-role-badge";
 import { UserImage } from "@/components/general/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MembershipRole } from "@/generated/prisma/enums";
 import { orpc } from "@/lib/orpc";
 import { formatRelativeTime } from "@/lib/utils";
 import { SavedMessageItemType } from "../../../schema";
@@ -144,9 +146,14 @@ export function SavedMessageList({
                       className="size-8"
                     />
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium">
-                        {item.message.user.name}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {item.message.user.name}
+                        </span>
+                        {item.message.user.role === MembershipRole.owner && (
+                          <MemberRoleBadge role={item.message.user.role} />
+                        )}
+                      </div>
                       <span className="text-xs text-muted-foreground">
                         {formatRelativeTime(item.message.createdAt)}
                       </span>

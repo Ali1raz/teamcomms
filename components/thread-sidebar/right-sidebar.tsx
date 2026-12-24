@@ -27,7 +27,7 @@ import {
   SidebarRail,
   useSidebarWithSide,
 } from "@/components/ui/sidebar";
-import type { MembershipRole } from "@/generated/prisma/enums";
+import { MembershipRole } from "@/generated/prisma/enums";
 import { useConversationScope } from "@/hooks/use-conversation-scope";
 import { usePresence } from "@/hooks/use-presence";
 import { authClient } from "@/lib/auth-client";
@@ -36,6 +36,7 @@ import { orpc } from "@/lib/orpc";
 import { formatRelativeTime } from "@/lib/utils";
 import { RenderJSONtoHTML } from "../editor/render-content";
 import { ExpandableContent } from "../general/expandable-content";
+import { MemberRoleBadge } from "../general/member-role-badge";
 import { UserImage } from "../general/user-avatar";
 import { ReactionBar } from "../reaction/reaction-bar";
 import { RealtimeThreadPRovider } from "../realtime-thread-provider";
@@ -225,6 +226,9 @@ export function RightSidebar({
                     <p className="text-sm font-medium max-w-[12ch] truncate">
                       {data.parent.user.name}
                     </p>
+                    {data.parent.user.role === MembershipRole.owner && (
+                      <MemberRoleBadge role={data.parent.user.role} />
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {formatRelativeTime(data.parent.createdAt)}
                     </p>

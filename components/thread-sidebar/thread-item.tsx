@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { ImageZoom } from "@/components/kibo-ui/image-zoom";
+import { MembershipRole } from "@/generated/prisma/enums";
 import type { ConversationScope } from "@/lib/conversation";
 import { conversationKey } from "@/lib/conversation";
 import { type client, orpc } from "@/lib/orpc";
@@ -13,6 +14,7 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import { useRealtimeConversation } from "../conversation-realtime-provider";
 import { RenderJSONtoHTML } from "../editor/render-content";
 import { ExpandableContent } from "../general/expandable-content";
+import { MemberRoleBadge } from "../general/member-role-badge";
 import { UserImage } from "../general/user-avatar";
 import { ReactionBar } from "../reaction/reaction-bar";
 import { useRealtimeThread } from "../realtime-thread-provider";
@@ -176,6 +178,9 @@ export function ThreadItem({
               <p className="text-sm font-medium max-w-[12ch] truncate">
                 {thread.user.name}
               </p>
+              {thread.user.role === MembershipRole.owner && (
+                <MemberRoleBadge role={thread.user.role} />
+              )}
               <p className="text-xs text-muted-foreground">
                 {formatRelativeTime(thread.createdAt)}
               </p>

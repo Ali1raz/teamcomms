@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RawReactionSchema } from "@/app/(organization)/organizations/schema";
+import { MembershipRole } from "@/generated/prisma/enums";
 
 export const RealtimeUserSchema = z.object({
   id: z.string(),
@@ -42,6 +43,7 @@ export const RealtimeMessageSchema = z.object({
     name: z.string(),
     image: z.string().nullable(),
     email: z.string(),
+    role: z.enum(MembershipRole).nullable(),
   }),
 });
 
@@ -87,6 +89,7 @@ export const RealtimeReplySchema = z.object({
     name: z.string(),
     email: z.string(),
     image: z.string().nullable(),
+    role: z.enum(MembershipRole).nullable(),
   }),
 });
 

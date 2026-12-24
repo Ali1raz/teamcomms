@@ -10,6 +10,7 @@ import { useRealtimeConversation } from "@/components/conversation-realtime-prov
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { useConversationErrorRecovery } from "@/hooks/use-conversation-error-recovery";
 import { useMentionUsers } from "@/hooks/use-mention-users";
+import { useOrganizationRole } from "@/hooks/use-organization-role";
 import type { ConversationScope } from "@/lib/conversation";
 import { conversationKey } from "@/lib/conversation";
 import { orpc } from "@/lib/orpc";
@@ -48,6 +49,7 @@ export function MessageInput({ scope }: MessageInputProps) {
   const queryclient = useQueryClient();
 
   const { users, currentUser } = useMentionUsers(scope);
+  const currentUserRole = useOrganizationRole();
 
   const createMessageMutation = useMutation(
     orpc.message.create.mutationOptions({
@@ -78,6 +80,7 @@ export function MessageInput({ scope }: MessageInputProps) {
             name: currentUser.name,
             email: currentUser.email,
             image: currentUser.image ?? null,
+            role: currentUserRole,
           },
         };
 
@@ -149,6 +152,7 @@ export function MessageInput({ scope }: MessageInputProps) {
                 name: currentUser.name,
                 image: currentUser.image ?? null,
                 email: currentUser.email,
+                role: currentUserRole,
               },
               repliesCount: 0,
             },

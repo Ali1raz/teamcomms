@@ -14,6 +14,7 @@ import {
 } from "@/app/(organization)/organizations/schema";
 import { useConversationErrorRecovery } from "@/hooks/use-conversation-error-recovery";
 import { useMentionUsers } from "@/hooks/use-mention-users";
+import { useOrganizationRole } from "@/hooks/use-organization-role";
 import type { ConversationScope } from "@/lib/conversation";
 import { conversationKey } from "@/lib/conversation";
 import { type client, orpc } from "@/lib/orpc";
@@ -54,6 +55,7 @@ export function ThreadsForm({
   const messageListKey = conversationKey(scope);
 
   const { users, currentUser } = useMentionUsers(scope);
+  const currentUserRole = useOrganizationRole();
 
   const form = useForm<CreateMessageType>({
     resolver: zodResolver(createMessageSchema),
@@ -109,6 +111,7 @@ export function ThreadsForm({
             image:
               currentUser.image ??
               `https://avatar.vercel.sh/${currentUser.name ?? "U"}`,
+            role: currentUserRole,
           },
         };
 
@@ -173,6 +176,7 @@ export function ThreadsForm({
                 name: currentUser.name,
                 image: currentUser.image ?? null,
                 email: currentUser.email,
+                role: currentUserRole,
               },
             },
           },
@@ -254,6 +258,7 @@ export function ThreadsForm({
                 name: currentUser.name,
                 email: currentUser.email,
                 image: currentUser.image ?? null,
+                role: currentUserRole,
               },
             },
           },
