@@ -1,4 +1,5 @@
 import z from "zod";
+import { MembershipRole } from "@/generated/prisma/enums";
 import { env } from "@/lib/env";
 import { isManagerRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -100,6 +101,7 @@ export const createRealtimeToken = base
         sub: context.user.id,
         room: input.id,
         org: organizationId,
+        role: z.enum(MembershipRole).parse(context.member.role),
       },
       env.INTERNAL_SECRET
     );

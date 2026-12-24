@@ -1,10 +1,14 @@
 // Shared between the Next.js server (mints tokens) and the PartyKit worker
 // (verifies them). Uses Web Crypto so it runs in both Node and Workers.
 
+import { z } from "zod";
+import { MembershipRole } from "@/generated/prisma/enums";
+
 export type RealtimeTokenPayload = {
   sub: string;
   room: string;
   org: string;
+  role?: MembershipRole;
   exp: number;
 };
 
@@ -85,6 +89,8 @@ export async function verifyRealtimeToken(
       typeof payload.sub !== "string" ||
       typeof payload.room !== "string" ||
       typeof payload.org !== "string" ||
+      (payload.role !== undefined &&
+        !z.enum(MembershipRole).safeParse(payload.role).success) ||
       typeof payload.exp !== "number" ||
       payload.exp <= Date.now()
     ) {

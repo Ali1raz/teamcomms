@@ -60,11 +60,18 @@ export function RealtimeThreadPRovider({
           const listOptions = orpc.message.threads.list.queryOptions({
             input: { threadId },
           });
+          if (replyObj.user.role === null) {
+            void queryClient.invalidateQueries({
+              queryKey: listOptions.queryKey,
+            });
+            return;
+          }
 
           queryClient.setQueryData<ThreadQuerydata>(
             listOptions.queryKey,
             (old) => {
-              if (!old) return old;
+              if (!old || old.threads.some((reply) => reply.id === replyObj.id))
+                return old;
 
               const reply = {
                 ...replyObj,
@@ -96,7 +103,7 @@ export function RealtimeThreadPRovider({
                 ...old,
                 threads: old.threads.map((thread) =>
                   thread.id === updatedReply.id
-                    ? { ...thread, ...updatedReply }
+                    ? { ...thread, ...updatedReply, user: thread.user }
                     : thread
                 ),
               };
