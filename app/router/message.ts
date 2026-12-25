@@ -32,6 +32,7 @@ import {
 } from "../middlewares/organization";
 import { requireMessageCreatePermissionMiddleware } from "../middlewares/permission";
 import { requireTeamAccessMiddleware } from "../middlewares/team";
+import { messageAuthorSelect, toMessageAuthor } from "./message-author";
 
 async function findConversationInOrganization(
   scope: ConversationScopeType,
@@ -299,12 +300,7 @@ export const listMessages = base
             },
           },
           user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              image: true,
-            },
+            select: messageAuthorSelect(context.organization.id),
           },
           mentions: {
             select: {
@@ -322,12 +318,13 @@ export const listMessages = base
         return { messages: [], nextCursor: null };
       }
 
-      const { subscriptions, ...messageFields } = message;
+      const { subscriptions, user, ...messageFields } = message;
 
       return {
         messages: [
           {
             ...messageFields,
+            user: toMessageAuthor(user),
             repliesCount: message._count.replies,
             reactions: groupReactions(message.reactions, context.user.id),
             mentionedUserIds: message.mentions.map((m) => m.userId),
@@ -378,12 +375,7 @@ export const listMessages = base
           },
         },
         user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
+          select: messageAuthorSelect(context.organization.id),
         },
         mentions: {
           select: {
@@ -416,9 +408,11 @@ export const listMessages = base
           mentions,
           savedBy,
           subscriptions,
+          user,
           ...message
         }) => ({
           ...message,
+          user: toMessageAuthor(user),
           repliesCount: _count.replies,
           reactions: groupReactions(reactions, context.user.id),
           mentionedUserIds: mentions.map((m) => m.userId),
@@ -756,12 +750,7 @@ export const listThreads = base
           },
         },
         user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
+          select: messageAuthorSelect(context.organization.id),
         },
         mentions: {
           select: {
@@ -789,12 +778,7 @@ export const listThreads = base
               },
             },
             user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
-              },
+              select: messageAuthorSelect(context.organization.id),
             },
             mentions: {
               select: {
@@ -822,12 +806,14 @@ export const listThreads = base
       mentions,
       subscriptions,
       teamId: _teamId,
+      user,
       ...parentFields
     } = parent;
 
     return {
       parent: {
         ...parentFields,
+        user: toMessageAuthor(user),
         repliesCount: _count.replies,
         reactions: groupReactions(reactions, context.user.id),
         mentionedUserIds: mentions.map((m) => m.userId),
@@ -841,9 +827,11 @@ export const listThreads = base
             reactions,
             mentions: threadMentions,
             subscriptions: threadSubscriptions,
+            user,
             ...thread
           }) => ({
             ...thread,
+            user: toMessageAuthor(user),
             repliesCount: _count.replies,
             reactions: groupReactions(reactions, context.user.id),
             mentionedUserIds: threadMentions.map((m) => m.userId),

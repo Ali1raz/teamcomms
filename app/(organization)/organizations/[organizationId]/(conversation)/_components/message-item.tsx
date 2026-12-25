@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { RenderJSONtoHTML } from "@/components/editor/render-content";
 import { ExpandableContent } from "@/components/general/expandable-content";
+import { MemberRoleBadge } from "@/components/general/member-role-badge";
 import { UserImage } from "@/components/general/user-avatar";
 import { ImageZoom } from "@/components/kibo-ui/image-zoom";
 import { ReactionBar } from "@/components/reaction/reaction-bar";
@@ -29,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSidebarWithSide } from "@/components/ui/sidebar";
+import { MembershipRole } from "@/generated/prisma/enums";
 import { useOrganizationPermission } from "@/hooks/use-organization-role";
 import { orpc } from "@/lib/orpc";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -206,6 +208,9 @@ export function MessageItem({
       <div className="flex w-full min-w-0 flex-col gap-2 *:leading-none">
         <div className="flex gap-2 items-center">
           <p className="font-medium line-clamp-1">{message.user.name}</p>
+          {message.user.role === MembershipRole.owner && (
+            <MemberRoleBadge role={message.user.role} />
+          )}
           <p className="text-sm text-muted-foreground line-clamp-1">
             {formatRelativeTime(message.createdAt)}
           </p>

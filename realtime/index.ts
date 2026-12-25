@@ -1,5 +1,6 @@
 import { type Connection, routePartykitRequest, Server } from "partyserver";
 import { z } from "zod";
+import { MembershipRole } from "@/generated/prisma/enums";
 import {
   RealtimeConversationEventSchema,
   type RealtimePresenceSchemaType,
@@ -11,6 +12,8 @@ import { verifyRealtimeToken } from "./token";
 const ConnectionStateSchema = z
   .object({
     user: RealtimeUserSchema.nullable().optional(),
+    role: z.enum(MembershipRole).optional(),
+    roleExpiresAt: z.number().optional(),
   })
   .nullable();
 
@@ -36,7 +39,11 @@ export class ChatServer extends Server {
 
     // Presence is derived from the authenticated token, never from a client
     // supplied user object.
-    this.setConnectionState(connection, { user: { id: payload.sub } });
+    this.setConnectionState(connection, {
+      user: { id: payload.sub },
+      role: payload.role,
+      roleExpiresAt: payload.exp,
+    });
     // Broadcast includes the new connection, so it receives the full list.
     this.updateUsers();
   }
@@ -58,17 +65,20 @@ export class ChatServer extends Server {
 
     try {
       const parsed = JSON.parse(message);
+      const role =
+        (state.roleExpiresAt ?? 0) > Date.now() ? (state.role ?? null) : null;
 
       const event = RealtimeConversationEventSchema.safeParse(parsed);
       if (event.success) {
         // Only the author may announce their own message. This blocks a member
         // from impersonating another user inside the room.
         if (
-          (event.data.type === "message:created" ||
-            event.data.type === "message:updated") &&
-          event.data.payload.message.user.id !== state.user.id
+          event.data.type === "message:created" ||
+          event.data.type === "message:updated"
         ) {
-          return;
+          const author = event.data.payload.message.user;
+          if (author.id !== state.user.id) return;
+          author.role = role;
         }
 
         this.broadcast(JSON.stringify(event.data), [connection.id]);
@@ -78,11 +88,12 @@ export class ChatServer extends Server {
       const replyEvent = RealtimeReplyEventSchema.safeParse(parsed);
       if (replyEvent.success) {
         if (
-          (replyEvent.data.type === "reply:created" ||
-            replyEvent.data.type === "reply:updated") &&
-          replyEvent.data.payload.reply.user.id !== state.user.id
+          replyEvent.data.type === "reply:created" ||
+          replyEvent.data.type === "reply:updated"
         ) {
-          return;
+          const author = replyEvent.data.payload.reply.user;
+          if (author.id !== state.user.id) return;
+          author.role = role;
         }
 
         this.broadcast(JSON.stringify(replyEvent.data), [connection.id]);

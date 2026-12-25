@@ -89,6 +89,10 @@ export const ConversationRealtimeProvider = ({
 
         if (eventData.type === "message:created") {
           const raw = eventData.payload.message;
+          if (raw.user.role === null) {
+            void queryClient.invalidateQueries({ queryKey: messageListKey });
+            return;
+          }
           const mapped: MessageListItemType = {
             id: raw.id,
             content: raw.content,

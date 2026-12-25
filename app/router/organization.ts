@@ -45,6 +45,7 @@ import {
   requireActiveOrganizationMiddleware,
   requireOrganizationMiddleware,
 } from "../middlewares/organization";
+import { messageAuthorSelect, toMessageAuthor } from "./message-author";
 
 export const listOrganizations = base
   .use(requireAuthMiddleware)
@@ -798,7 +799,7 @@ export const listOrganizationSavedMessages = base
           message: {
             include: {
               user: {
-                select: { id: true, name: true, email: true, image: true },
+                select: messageAuthorSelect(context.organization.id),
               },
               team: { select: { id: true, name: true } },
               channel: { select: { id: true, name: true } },
@@ -823,7 +824,7 @@ export const listOrganizationSavedMessages = base
             reactions: groupReactions(row.message.reactions, context.user.id),
             mentionedUserIds: row.message.mentions.map((m) => m.userId),
             savedByMe: true,
-            user: row.message.user,
+            user: toMessageAuthor(row.message.user),
             conversation: row.message.team
               ? {
                   kind: "team" as const,
