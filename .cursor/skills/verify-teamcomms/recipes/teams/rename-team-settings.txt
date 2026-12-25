@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org/team/verify-team?tab=settings"
+fill label="Name" value="Verify Team Renamed"
+click role=button name="Save"
+waitForText text="Team updated"
+reload
+waitForText text="Verify Team Renamed"

@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+click role=button name="Message actions" nth=0
+click role=menuitem name="Delete"
+click selector='[role="dialog"] button:has-text("Delete")'
+waitForText text="Message deleted"
+expectAbsentText text="Seeded verification message"

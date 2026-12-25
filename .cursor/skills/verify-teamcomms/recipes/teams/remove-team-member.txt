@@ -1,0 +1,5 @@
+goto path="/organizations/verify-org/team/verify-team?tab=members"
+click selector='tr:has-text("Verify Member") button:has-text("Remove")'
+click selector='[role="dialog"] button:has-text("Remove Member")'
+waitForText text="Verify Member removed from team"
+expectAbsentText text="Verify Member"

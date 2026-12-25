@@ -1,0 +1,5 @@
+goto path="/organizations/verify-org/invitations"
+fill label="Search invitations" value="invitee"
+waitForText text="invitee@example.test"
+fill label="Search invitations" value="zzz-none"
+waitForText text="No invitations match your filters."

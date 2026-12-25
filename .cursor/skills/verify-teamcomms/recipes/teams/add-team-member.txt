@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org/team/verify-team?tab=members"
+click role=button name="Add member"
+click selector="#toggle-checkbox-verify-member"
+click selector='[role="dialog"] button:has-text("Add")'
+waitForText text="Members added successfully!"
+waitForText text="Verify Member"

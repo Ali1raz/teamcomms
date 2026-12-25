@@ -1,0 +1,5 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+type selector='#message-form .ProseMirror' text="Hello verification world"
+click selector='#message-form button:has-text("Send")'
+waitForText text="Message sent successfully"
+waitForText text="Hello verification world"

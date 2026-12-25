@@ -1,0 +1,7 @@
+goto path="/organizations/verify-org/invitations"
+click role=button name="Invite new Member"
+fill label="Email" value="newinvite@example.test"
+click selector='button[form="invite-form"]'
+waitForText text="Invitation sent successfully!"
+reload
+waitForText text="newinvite@example.test"

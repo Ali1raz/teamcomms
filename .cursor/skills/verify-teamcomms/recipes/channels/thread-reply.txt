@@ -1,0 +1,8 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+click role=button name="Message actions" nth=0
+click role=menuitem name="Open thread"
+waitForText text="Replies"
+type selector='#thread-form .ProseMirror' text="Thread reply from verification"
+click selector='#thread-form button:has-text("Send")'
+waitForText text="Reply sent successfully"
+waitForText text="Thread reply from verification"

@@ -1,0 +1,7 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+click role=link name="Saved"
+expectUrl contains="/organizations/verify-org/saved"
+waitForText text="Seeded verification message"
+click role=link name="Channel: general"
+expectUrl contains="/channel/verify-channel?messageId=verify-message"
+waitForText text="Seeded verification message"

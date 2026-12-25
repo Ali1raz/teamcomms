@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org?tab=channels"
+click selector='[role="tabpanel"] button:has-text("Create channel")'
+fill label="Name" value="verification-channel"
+click selector='button[form="create-channel-form"]'
+waitForText text="Channel #verification-channel created"
+expectUrl contains="/organizations/verify-org/channel/"
