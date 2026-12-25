@@ -22,12 +22,15 @@ import {
 import { auth, type FullOrg, type User } from "@/lib/auth";
 import { errorMessage } from "@/lib/error-message";
 import { clampPage } from "@/lib/pagination";
+import { isManagerRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { createSlug, getOrganizationColor, groupReactions } from "@/lib/utils";
 import {
   createOrganizationSchema,
   listSavedMessagesSchema,
+  listSubscribedMessagesSchema,
   savedMessageItemSchema,
+  subscribedMessageItemSchema,
   updateOrganizationSchema,
 } from "../(organization)/organizations/schema";
 import { heavyWritesecurityMiddleware } from "../middlewares/arcjet/heavy-write-middleware";
@@ -842,6 +845,130 @@ export const listOrganizationSavedMessages = base
     } catch (error: unknown) {
       throw errors.INTERNAL_SERVER_ERROR({
         message: errorMessage(error, "Failed to list saved messages"),
+      });
+    }
+  });
+
+export const listOrganizationSubscribedMessages = base
+  .use(requireAuthMiddleware)
+  .use(requireOrganizationMiddleware)
+  .use(requireMemberMiddleware)
+  .use(standardsecurityMiddleware)
+  .use(readsecurityMiddleware)
+  .route({
+    method: "GET",
+    path: "/organization/:organizationId/subscribed-messages",
+    summary: "List subscribed messages for a user in an organization",
+    tags: ["Organization"],
+  })
+  .input(listSubscribedMessagesSchema)
+  .use(requireActiveOrganizationMiddleware, (input) => input.organizationId)
+  .output(
+    z.object({
+      messages: z.array(subscribedMessageItemSchema),
+      total: z.number(),
+      page: z.number(),
+      perPage: z.number(),
+      pageCount: z.number(),
+    })
+  )
+  .handler(async ({ context, input, errors }) => {
+    const search = input.search?.trim();
+    const canAccessAllTeams = isManagerRole(context.member.role);
+
+    try {
+      const where: Prisma.MessageSubscriptionWhereInput = {
+        userId: context.user.id,
+        message: {
+          ...(search
+            ? { content: { contains: search, mode: "insensitive" as const } }
+            : {}),
+          OR: [
+            { channel: { organizationId: context.organization.id } },
+            {
+              team: {
+                organizationId: context.organization.id,
+                ...(canAccessAllTeams
+                  ? {}
+                  : {
+                      teammembers: {
+                        some: { userId: context.user.id },
+                      },
+                    }),
+              },
+            },
+          ],
+        },
+      };
+
+      const total = await prisma.messageSubscription.count({ where });
+      const pageCount = Math.max(Math.ceil(total / input.perPage), 1);
+      const safePage = Math.min(Math.max(input.page, 1), pageCount);
+
+      const rows = await prisma.messageSubscription.findMany({
+        where,
+        orderBy:
+          input.sortBy === "createdAt"
+            ? { message: { createdAt: input.sortOrder } }
+            : { createdAt: input.sortOrder },
+        skip: (safePage - 1) * input.perPage,
+        take: input.perPage,
+        include: {
+          message: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true, image: true },
+              },
+              team: { select: { id: true, name: true } },
+              channel: { select: { id: true, name: true } },
+              reactions: true,
+              mentions: true,
+              savedBy: {
+                where: { userId: context.user.id },
+                select: { id: true },
+              },
+              _count: { select: { replies: true } },
+            },
+          },
+        },
+      });
+
+      return {
+        messages: rows.map((row) => ({
+          id: row.id,
+          subscribedAt: row.createdAt,
+          message: {
+            id: row.message.id,
+            content: row.message.content,
+            imageUrl: row.message.imageUrl,
+            createdAt: row.message.createdAt,
+            repliesCount: row.message._count.replies,
+            reactions: groupReactions(row.message.reactions, context.user.id),
+            mentionedUserIds: row.message.mentions.map((m) => m.userId),
+            savedByMe: row.message.savedBy.length > 0,
+            subscribedByMe: true,
+            user: row.message.user,
+            conversation: row.message.team
+              ? {
+                  kind: "team" as const,
+                  id: row.message.team.id,
+                  name: row.message.team.name,
+                }
+              : {
+                  kind: "channel" as const,
+                  id: row.message.channel!.id,
+                  name: row.message.channel!.name,
+                },
+          },
+        })),
+        total,
+        page: safePage,
+        perPage: input.perPage,
+        pageCount,
+      };
+    } catch (error: unknown) {
+      throw errors.INTERNAL_SERVER_ERROR({
+        message: errorMessage(error, "Failed to list subscribed messages"),
       });
     }
   });

@@ -2,6 +2,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  BellRing,
   Bookmark,
   ChevronRight,
   Hash,
@@ -10,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { InviteOrganizationDialog } from "@/app/(organization)/organizations/_components/invite-organization-dialog";
 import { CreateChannelDialog } from "@/components/channels/create-channel-dialog";
@@ -100,6 +101,9 @@ export function AppSidebar({
     teamId?: string;
     channelId?: string;
   }>();
+  const pathname = usePathname();
+  const isSubscribedPage =
+    pathname === `/organizations/${organizationId}/subscribed`;
 
   const channelsQuery = useQuery(
     orpc.channel.list.queryOptions({ input: { organizationId } })
@@ -146,6 +150,17 @@ export function AppSidebar({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isSubscribedPage}>
+                <Link
+                  href={`/organizations/${organizationId}/subscribed`}
+                  aria-current={isSubscribedPage ? "page" : undefined}
+                >
+                  <BellRing className="size-4" aria-hidden="true" />
+                  <span>Subscribed</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
@@ -155,7 +170,7 @@ export function AppSidebar({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton>
                     Channels
-                    <ChevronRight className="transition-transform duration-200 ease-out group-data-[state=open]/collapsible:rotate-90" />
+                    <ChevronRight className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
 
@@ -280,7 +295,7 @@ export function AppSidebar({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton>
                     Teams
-                    <ChevronRight className="transition-transform duration-200 ease-out group-data-[state=open]/collapsible:rotate-90" />
+                    <ChevronRight className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
@@ -375,7 +390,7 @@ export function AppSidebar({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton>
                     Members
-                    <ChevronRight className="transition-transform duration-200 ease-out group-data-[state=open]/collapsible:rotate-90" />
+                    <ChevronRight className="transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>

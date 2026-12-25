@@ -1,6 +1,7 @@
 import { SendEmail } from "@/app/action";
 import { provisionDefaultChannels } from "@/lib/channel-provisioning";
 import { analyzeContent } from "@/lib/mentions";
+import { isManagerRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { env } from "../env";
 import { inngest } from "./client";
@@ -89,5 +90,161 @@ export const sendMentionEmails = inngest.createFunction(
     }
 
     return { sent: loaded.recipients.length };
+  }
+);
+
+export const sendSubscriptionReplyEmails = inngest.createFunction(
+  {
+    id: "message-send-subscription-reply-emails",
+    triggers: [{ event: "message/reply.created" }],
+    retries: 4,
+    idempotency: "event.data.messageId",
+  },
+  async ({ event, step }) => {
+    const { messageId } = event.data;
+
+    const loaded = await step.run("load-reply-context", async () => {
+      const reply = await prisma.message.findUnique({
+        where: { id: messageId },
+        select: {
+          id: true,
+          content: true,
+          imageUrl: true,
+          threadId: true,
+          userId: true,
+          teamId: true,
+          channelId: true,
+          user: { select: { name: true } },
+          team: { select: { name: true, organizationId: true } },
+          channel: { select: { name: true, organizationId: true } },
+          mentions: { select: { userId: true } },
+        },
+      });
+      if (!reply?.threadId) return null;
+
+      const organizationId =
+        reply.team?.organizationId ?? reply.channel?.organizationId;
+      if (!organizationId) return null;
+
+      const subscriptions = await prisma.messageSubscription.findMany({
+        where: { messageId: reply.threadId },
+        select: { userId: true },
+      });
+      const mentionedIds = new Set(reply.mentions.map((m) => m.userId));
+      const recipientIds = subscriptions
+        .map((subscription) => subscription.userId)
+        .filter(
+          (userId) => userId !== reply.userId && !mentionedIds.has(userId)
+        );
+
+      const plainText = analyzeContent(reply.content)?.plainText.trim() ?? "";
+      const snippet =
+        plainText.slice(0, 140) || (reply.imageUrl ? "Sent an image" : "");
+
+      return {
+        replyId: reply.id,
+        parentMessageId: reply.threadId,
+        organizationId,
+        teamId: reply.teamId,
+        conversationKind: reply.teamId
+          ? ("team" as const)
+          : ("channel" as const),
+        conversationId: reply.teamId ?? reply.channelId ?? "",
+        conversationName:
+          reply.team?.name ?? reply.channel?.name ?? "a conversation",
+        authorName: reply.user.name,
+        snippet,
+        recipientIds,
+      };
+    });
+
+    if (!loaded || !loaded.recipientIds.length) {
+      return { skipped: true, reason: "no-recipients" };
+    }
+
+    for (const recipientId of loaded.recipientIds) {
+      // Per-recipient step ids stay stable across retries and unique per user,
+      // so one failed send retries without re-sending to everyone else.
+      await step.run(`send-subscription-email-${recipientId}`, async () => {
+        const [subscription, recipient] = await Promise.all([
+          prisma.messageSubscription.findUnique({
+            where: {
+              userId_messageId: {
+                userId: recipientId,
+                messageId: loaded.parentMessageId,
+              },
+            },
+            select: { id: true },
+          }),
+          prisma.user.findUnique({
+            where: { id: recipientId },
+            select: {
+              email: true,
+              members: {
+                where: { organizationId: loaded.organizationId },
+                select: { role: true },
+              },
+              teammembers: {
+                where: { teamId: loaded.teamId ?? "" },
+                select: { id: true },
+              },
+              mentions: {
+                where: { messageId: loaded.replyId },
+                select: { id: true },
+              },
+            },
+          }),
+        ]);
+
+        if (!subscription || !recipient) {
+          return { skipped: true, reason: "no-longer-subscribed" };
+        }
+
+        const membership = recipient.members[0];
+        if (!membership) {
+          return { skipped: true, reason: "no-organization-access" };
+        }
+
+        if (
+          loaded.teamId &&
+          !isManagerRole(membership.role) &&
+          recipient.teammembers.length === 0
+        ) {
+          return { skipped: true, reason: "no-team-access" };
+        }
+
+        if (recipient.mentions.length > 0) {
+          return { skipped: true, reason: "mentioned" };
+        }
+
+        const description = [
+          `${loaded.authorName} replied to a message you subscribed to in ${loaded.conversationName}.`,
+          loaded.snippet ? `"${loaded.snippet}"` : "",
+          "You are receiving this email because you subscribed to this message.",
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+
+        const result = await SendEmail({
+          to: recipient.email,
+          subject: `${loaded.authorName} replied in ${loaded.conversationName}`,
+          meta: {
+            description,
+            link: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/organizations/${loaded.organizationId}/${loaded.conversationKind}/${loaded.conversationId}?messageId=${loaded.parentMessageId}&threadId=${loaded.replyId}`,
+            linkLabel: "View reply",
+            secondaryLink: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/organizations/${loaded.organizationId}/subscribed`,
+            secondaryLinkLabel: "Unsubscribe",
+          },
+        });
+        // SendEmail returns { success: false } instead of throwing, so throw here or Inngest never retries.
+        if (!result.success) {
+          throw new Error("Subscription reply email failed");
+        }
+
+        return { sent: true };
+      });
+    }
+
+    return { sent: loaded.recipientIds.length };
   }
 );

@@ -27,6 +27,7 @@ import {
   listOrganizationInvitations,
   listOrganizationMembers,
   listOrganizationSavedMessages,
+  listOrganizationSubscribedMessages,
   listOrganizations,
   removeOrganizationMember,
   updateOrganization,
@@ -70,6 +71,9 @@ export const router = {
     },
     savedMessages: {
       list: listOrganizationSavedMessages,
+    },
+    subscribedMessages: {
+      list: listOrganizationSubscribedMessages,
     },
   },
   team: {

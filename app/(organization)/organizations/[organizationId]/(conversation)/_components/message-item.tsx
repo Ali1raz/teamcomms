@@ -45,11 +45,13 @@ export function MessageItem({
   currentUserId,
   onlineUserIds,
   organizationId,
+  highlighted = false,
 }: {
   message: MessageListItemType;
   currentUserId: string;
   onlineUserIds: Set<string>;
   organizationId: string;
+  highlighted?: boolean;
 }) {
   const canCreateMessage = useOrganizationPermission({ message: ["create"] });
   const [isEditing, setIsEditing] = useState(false);
@@ -113,6 +115,11 @@ export function MessageItem({
       onSuccess: () => {
         toast.success("Subscribed to message");
         setSubscriptionDialogAction(null);
+        queryClient.invalidateQueries({
+          queryKey: orpc.organization.subscribedMessages.list.queryKey({
+            input: { organizationId },
+          }),
+        });
       },
     })
   );
@@ -127,6 +134,11 @@ export function MessageItem({
       onSuccess: () => {
         toast.success("Unsubscribed from message");
         setSubscriptionDialogAction(null);
+        queryClient.invalidateQueries({
+          queryKey: orpc.organization.subscribedMessages.list.queryKey({
+            input: { organizationId },
+          }),
+        });
       },
     })
   );
@@ -178,6 +190,7 @@ export function MessageItem({
     <div
       className={cn(
         "flex relative group gap-3 items-start overflow-x-hidden hover:bg-muted/30 transition-colors duration-150 p-4 border-b border-border",
+        highlighted && "bg-info/6 hover:bg-info/8",
         open && message.id === threadId && "bg-info/6 hover:bg-info/8",
         message.mentionedUserIds?.includes(currentUserId) &&
           "border-l-primary border-l-3",
@@ -197,9 +210,19 @@ export function MessageItem({
             {formatRelativeTime(message.createdAt)}
           </p>
           {subscribed && (
-            <Badge variant="info-light">
-              <BellRing />
-              Subscribed
+            <Badge
+              asChild
+              variant="info-light"
+              className="cursor-pointer transition-colors hover:bg-info/15"
+            >
+              <button
+                type="button"
+                aria-label="Unsubscribe from message"
+                onClick={() => setSubscriptionDialogAction("unsubscribe")}
+              >
+                <BellRing />
+                Subscribed
+              </button>
             </Badge>
           )}
         </div>

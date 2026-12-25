@@ -3,6 +3,7 @@ import { MembershipRole } from "@/generated/prisma/enums";
 import { conversationScopeSchema } from "@/lib/conversation";
 import { createSlug } from "@/lib/utils";
 import { SAVED_MESSAGE_SORT_FIELDS } from "./[organizationId]/saved/constants";
+import { SUBSCRIBED_MESSAGE_SORT_FIELDS } from "./[organizationId]/subscribed/constants";
 
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1, "Organization name is required"),
@@ -150,6 +151,19 @@ export const listSavedMessagesSchema = z.object({
 
 export type ListSavedMessagesType = z.infer<typeof listSavedMessagesSchema>;
 
+export const listSubscribedMessagesSchema = z.object({
+  organizationId: z.string().min(1),
+  page: z.number().int().min(1).default(1),
+  perPage: z.number().int().min(1).max(100).default(20),
+  search: z.string().optional(),
+  sortBy: z.enum([...SUBSCRIBED_MESSAGE_SORT_FIELDS]).default("subscribedAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export type ListSubscribedMessagesType = z.infer<
+  typeof listSubscribedMessagesSchema
+>;
+
 export const saveMessageSchema = z.object({
   organizationId: z.string().min(1),
   messageId: z.string().min(1),
@@ -166,19 +180,33 @@ export type SubscribeMessageType = z.infer<typeof subscribeMessageSchema>;
 export const unsubscribeMessageSchema = subscribeMessageSchema;
 export type UnsubscribeMessageType = z.infer<typeof unsubscribeMessageSchema>;
 
+const messageConversationSchema = z.object({
+  kind: z.enum(["team", "channel"]),
+  id: z.string(),
+  name: z.string(),
+});
+
 export const savedMessageItemSchema = z.object({
   id: z.string(),
   savedAt: z.date(),
   message: messageListItemSchema.extend({
-    conversation: z.object({
-      kind: z.enum(["team", "channel"]),
-      id: z.string(),
-      name: z.string(),
-    }),
+    conversation: messageConversationSchema,
   }),
 });
 
 export type SavedMessageItemType = z.infer<typeof savedMessageItemSchema>;
+
+export const subscribedMessageItemSchema = z.object({
+  id: z.string(),
+  subscribedAt: z.date(),
+  message: messageListItemSchema.extend({
+    conversation: messageConversationSchema,
+  }),
+});
+
+export type SubscribedMessageItemType = z.infer<
+  typeof subscribedMessageItemSchema
+>;
 
 export const updateOrganizationSchema = z.object({
   name: z.string().trim().min(1, "Organization name is required"),
