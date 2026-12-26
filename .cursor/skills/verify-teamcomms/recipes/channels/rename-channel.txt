@@ -1,0 +1,7 @@
+goto path="/organizations/verify-org?tab=channels"
+click role=button name="Actions for general"
+click role=menuitem name="Rename"
+fill label="Name" exact=true value="general-renamed"
+click selector='button[form="rename-channel-form"]'
+waitForText text="Channel renamed to #general-renamed"
+waitForText text="general-renamed"

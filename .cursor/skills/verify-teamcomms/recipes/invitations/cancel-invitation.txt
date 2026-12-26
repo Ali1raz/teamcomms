@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org/invitations"
+click selector='tr:has-text("invitee@example.test") button'
+click role=menuitem name="Cancel invitation"
+click role=button name="Yes, cancel invitation"
+waitForText text="Invitation canceled successfully!"
+waitForText text="canceled"

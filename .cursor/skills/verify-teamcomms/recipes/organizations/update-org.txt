@@ -1,0 +1,8 @@
+goto path="/organizations/verify-org?tab=settings"
+fill label="Name" value="Verify Org Renamed"
+fill label="Description" value="Updated by verification"
+click role=button name="Update Organization"
+waitForText text='"Verify Org Renamed" updated successfully'
+reload
+waitForText text="Verify Org Renamed"
+waitForText text="Updated by verification"

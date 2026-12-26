@@ -1,0 +1,5 @@
+click role=button name="Create Organization"
+fill label="Name" value="Verification Org Created"
+click selector='button[form="create-organization-form"]'
+waitForText text="Verification Org Created"
+waitForText text="Verification Org Created organization created successfully"

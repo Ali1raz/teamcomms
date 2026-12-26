@@ -1,0 +1,5 @@
+click role=combobox
+click role=option name="Verify Second Org"
+click role=button name="Switch"
+expectUrl contains="/organizations/verify-org-2"
+waitForText text="Verify Second Org"

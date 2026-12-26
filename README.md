@@ -153,6 +153,35 @@ TeamComms integrates OpenAI-compatible models via OpenRouter and the Vercel AI S
 
 You can configure which model is used by setting your `OPENROUTER_API_KEY` and choosing a model in `lib/ai.ts`.
 
+## Verification Skill
+
+This repo ships a project-local verification skill for proving user-facing behavior end to end:
+
+- Skill guide: [`.cursor/skills/verify-teamcomms/SKILL.md`](./.cursor/skills/verify-teamcomms/SKILL.md) (also available as `/verify-teamcomms`)
+- Harness: `.cursor/skills/verify-teamcomms/scripts/teamcomms-verify.mjs`
+- Feature map: `.cursor/skills/verify-teamcomms/features/README.md`
+- Recipes: `.cursor/skills/verify-teamcomms/recipes/`
+
+It launches an isolated disposable Postgres database and dev server on a free port, seeds fixtures, drives mapped features through a headless browser, checks database side effects, and cleans up while keeping proof artifacts under `/tmp/teamcomms-verify/runs/<run-id>/proofs/`.
+
+```bash
+# Start a disposable instance
+.cursor/skills/verify-teamcomms/scripts/teamcomms-verify.mjs launch --run-id local
+
+# Check it is worth driving
+.cursor/skills/verify-teamcomms/scripts/teamcomms-verify.mjs doctor --run-id local
+
+# Drive a mapped feature and capture proof
+.cursor/skills/verify-teamcomms/scripts/teamcomms-verify.mjs browser run --run-id local \
+  --start /organizations \
+  --steps-file .cursor/skills/verify-teamcomms/recipes/organizations/create-org.txt \
+  --screenshot organizations/create-org.png \
+  --aria organizations/create-org.aria.txt
+
+# Stop the instance and drop its database
+.cursor/skills/verify-teamcomms/scripts/teamcomms-verify.mjs stop --run-id local
+```
+
 ## Contributing
 
 Contributions are welcome. Please open an issue first to discuss what you'd like to change.

@@ -1,0 +1,5 @@
+goto path="/organizations/verify-org"
+click selector='tr:has-text("Verify Team") button:has-text("More")'
+click role=menuitem name="Delete team"
+click selector='[role="dialog"] button:has-text("Delete Team")'
+waitForText text="Team Verify Team Deleted successfully!"

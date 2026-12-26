@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org"
+click role=button name="Create Team" exact=true
+fill label="Name" value="Verification Team"
+click selector='button[form="team-form"]'
+waitForText text="Team Verification Team created successfully!"
+expectUrl contains="/organizations/verify-org/team/"

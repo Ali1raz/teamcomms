@@ -1,0 +1,6 @@
+goto path="/organizations/verify-org"
+click role=button name="Actions for verification-channel"
+click role=menuitem name="Delete channel"
+click selector='[role="alertdialog"] button:has-text("Delete channel")'
+waitForText text="Channel deleted"
+expectAbsentText text="verification-channel"

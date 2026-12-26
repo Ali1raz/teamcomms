@@ -1,0 +1,9 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+click role=button name="Message actions" nth=0
+click role=menuitem name="Edit"
+press selector='#update-message-form .ProseMirror' key="Control+A"
+press selector='#update-message-form .ProseMirror' key="Backspace"
+type selector='#update-message-form .ProseMirror' text="Edited verification message"
+click selector='#update-message-form button:has-text("Update")'
+waitForText text="Edited verification message"
+waitForText text="Message updated successfully"

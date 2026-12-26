@@ -1,0 +1,8 @@
+goto path="/organizations/verify-org/channel/verify-channel"
+click role=button name="Save message" nth=0
+waitForText text="Message saved"
+waitFor selector='button[aria-label="Unsave message"]'
+click role=link name="Saved"
+expectUrl contains="/organizations/verify-org/saved"
+waitForText text="Seeded verification message"
+waitForText text="Channel: general"
