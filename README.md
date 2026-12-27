@@ -43,8 +43,8 @@
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Ali1raz/team-comms.git
-cd team-comms
+git clone https://github.com/Ali1raz/teamcomms.git
+cd teamcomms
 ```
 
 ### 2. Install dependencies
